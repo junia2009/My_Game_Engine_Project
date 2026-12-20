@@ -1,3 +1,4 @@
+import { defaults, type IslandConfig } from './island'
 import { History, transform, below, unlink, type Pose } from './editor'
 import type { Tool } from './viewport'
 import { encodeScene, parseScene, storageKey, maxBytes } from './scene'
@@ -53,7 +54,43 @@ async function boot() {
     gravity.value = String(g)
     gravity.dispatchEvent(new Event('input'))
   }
-  const serialize = () => encodeScene(items, gravity.valueAsNumber)
+  const settings = { ...defaults }
+  let world: ReturnType<typeof import('./world').createWorld> | undefined
+  let exploring = false,
+    loading = false
+  const exit = () => {
+    world?.close()
+    exploring = false
+    view.explore(false)
+    commit()
+    refresh()
+  }
+  button('world').onclick = async () => {
+    if (sim || loading) return
+    loading = true
+    button('world').disabled = true
+    try {
+      if (!world)
+        world = (await import('./world')).createWorld(
+          view.renderer,
+          settings,
+          exit,
+        )
+      if (sim) return
+      view.draw(selected)
+      view.explore(true)
+      world.open(view.objects())
+      exploring = true
+    } catch (error) {
+      exit()
+      notice('島を起動できませんでした')
+      console.error(error)
+    } finally {
+      loading = false
+      button('world').disabled = !!sim
+    }
+  }
+  const serialize = () => encodeScene(items, gravity.valueAsNumber, settings)
   function syncFields() {
     if (!selected) return
     for (const k of ['x', 'y', 'z', 'yaw', 'radius', 'bounce'] as const) {
@@ -74,10 +111,21 @@ async function boot() {
     button('redo').disabled = !!sim || !history.canRedo
   }
   function commit() {
-    history.record({ items, gravity: gravity.valueAsNumber, index: idx() })
+    history.record({
+      items,
+      gravity: gravity.valueAsNumber,
+      index: idx(),
+      world: settings,
+    })
     buttons()
   }
-  function replace(data: { items: Item[]; gravity: number; index?: number }) {
+  function replace(data: {
+    items: Item[]
+    gravity: number
+    index?: number
+    world?: IslandConfig
+  }) {
+    Object.assign(settings, data.world ?? defaults)
     items.forEach((item) => view.remove(item))
     items.splice(0, items.length, ...data.items)
     items.forEach((item) => view.add(item))
@@ -99,7 +147,13 @@ async function boot() {
     if (!sim) commit()
   }
   window.addEventListener('keydown', (e) => {
-    if (sim || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
+    if (
+      exploring ||
+      sim ||
+      !(e.ctrlKey || e.metaKey) ||
+      e.key.toLowerCase() !== 'z'
+    )
+      return
     e.preventDefault()
     travel(e.shiftKey ? 1 : -1)
   })
@@ -182,6 +236,7 @@ async function boot() {
   }
 
   function refresh() {
+    button('world').disabled = !!sim || loading
     for (const id of ['save', 'load', 'import', 'export'])
       button(id).disabled = !!sim
 
@@ -348,6 +403,13 @@ async function boot() {
     sample = last,
     frames = 0
   function frame(now: number) {
+    if (exploring && world) {
+      world.render()
+      sample = last = now
+      frames = 0
+      requestAnimationFrame(frame)
+      return
+    }
     if (running && sim) {
       elapsed += Math.min(0.1, Math.max(0, (now - last) / 1000))
       while (elapsed >= dt) {

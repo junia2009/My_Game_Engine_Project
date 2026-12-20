@@ -1,3 +1,4 @@
+import type { IslandConfig } from './island'
 import type { Item } from './simulation'
 
 export function below(items: Item[], index: number, ancestor: number) {
@@ -64,7 +65,12 @@ export function transform(
   return true
 }
 
-type Snapshot = { items: Item[]; gravity: number; index: number }
+type Snapshot = {
+  items: Item[]
+  gravity: number
+  index: number
+  world?: IslandConfig
+}
 export class History {
   private states: Snapshot[] = []
   private cursor = -1
@@ -82,6 +88,7 @@ export class History {
     if (
       last &&
       last.gravity === state.gravity &&
+      JSON.stringify(last.world) === JSON.stringify(state.world) &&
       JSON.stringify(last.items) === JSON.stringify(state.items)
     )
       return

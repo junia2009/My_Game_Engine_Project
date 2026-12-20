@@ -12,6 +12,7 @@ export function viewport(
   commit: () => void,
 ) {
   const renderer = new T.WebGLRenderer({ antialias: true })
+  let exploring = false
   const canvas = renderer.domElement
   host.append(canvas)
   renderer.shadowMap.enabled = true
@@ -122,7 +123,11 @@ export function viewport(
   let start = new T.Vector2()
   canvas.addEventListener('pointerdown', (e) => start.set(e.clientX, e.clientY))
   canvas.addEventListener('pointerup', (e) => {
-    if (used || start.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 4)
+    if (
+      exploring ||
+      used ||
+      start.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 4
+    )
       return
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera(
@@ -137,6 +142,12 @@ export function viewport(
   })
   return {
     home,
+    renderer,
+    objects: () => meshes.values(),
+    explore(active: boolean) {
+      exploring = active
+      controls.enabled = gizmo.enabled = !active
+    },
     tool(value: Tool) {
       mode = value
       gizmo.showX = gizmo.showZ = mode !== 'rotate'

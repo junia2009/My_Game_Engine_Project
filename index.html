@@ -6,7 +6,9 @@
   <link rel="stylesheet" href="./src/style.css" />
   <header>
     <strong>◈ STARK <span>ENGINE</span></strong
-    ><small>MARK II　/　STUDIO</small><output id="stats">起動中</output>
+    ><small>MARK III　/　STUDIO</small
+    ><button id="world" disabled>◈ WORLD</button
+    ><output id="stats">起動中</output>
   </header>
   <main>
     <aside class="library">
@@ -84,5 +86,54 @@
       </p>
     </aside>
   </main>
+  <div id="worldUI" hidden>
+    <div id="worldBar">
+      <button id="back">‹ 編集へ</button><b>MARK III　/　WORLD</b
+      ><button id="lite" aria-pressed="false">軽量 OFF</button
+      ><output id="survey"></output>
+    </div>
+    <div id="pad">
+      <button data-move="KeyW" aria-label="前進">▲</button>
+      <button data-move="KeyA" aria-label="左">◀</button>
+      <button data-move="KeyS" aria-label="後退">▼</button>
+      <button data-move="KeyD" aria-label="右">▶</button>
+    </div>
+    <div id="worldPanel">
+      <div class="row">
+        <button id="walk">島を歩く</button><output id="solar"></output
+        ><button id="cycle">自動運行</button>
+      </div>
+      <input
+        type="range"
+        id="hour"
+        aria-label="島の時刻"
+        min="0"
+        max="23.99"
+        step="any"
+      />
+      <details open id="options">
+        <summary>地形とモデル</summary>
+        <div class="row">
+          <label for="seed">シード</label
+          ><input id="seed" type="number" min="0" max="999999" /><button
+            id="random"
+          >
+            別の島
+          </button>
+        </div>
+        <label
+          >山の高さ <output id="rise"></output
+          ><input id="relief" type="range" min="0" max="18"
+        /></label>
+        <div class="row">
+          <button id="pick">＋ GLB</button
+          ><button id="discard" disabled>取り除く</button
+          ><input type="file" hidden accept=".glb" id="glb" />
+        </div>
+        <span id="asset">中央に配置・保存対象外</span>
+      </details>
+      <span id="guide">視点はドラッグ、移動はWASD・矢印ボタン</span>
+    </div>
+  </div>
   <script type="module" src="./src/main.ts"></script>
 </html>

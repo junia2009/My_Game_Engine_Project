@@ -1,3 +1,4 @@
+import type { IslandConfig } from './island'
 import type { Item } from './simulation'
 
 export const storageKey = 'stark.foundry.scene.v1'
@@ -74,15 +75,34 @@ export function parseScene(raw: string) {
       current = items[current].parent
     }
   }
+  const world =
+    data.world === undefined
+      ? undefined
+      : {
+          seed: numberIn(data.world.seed, 0, 999999, 1),
+          hour: numberIn(data.world.hour, 0, 23.999999, 0.000001),
+          relief: numberIn(data.world.relief, 0, 18, 1),
+        }
   return {
+    ...(world ? { world } : {}),
     gravity: numberIn(data.gravity, 0, 25, 0.01),
     items,
   }
 }
 
-export function encodeScene(items: Item[], gravity: number) {
+export function encodeScene(
+  items: Item[],
+  gravity: number,
+  world?: IslandConfig,
+) {
   return JSON.stringify(
-    { format: 'stark', version: 2, gravity, items },
+    {
+      format: 'stark',
+      version: 2,
+      gravity,
+      items,
+      world: world && { ...world, hour: Math.floor(world.hour * 1e6) / 1e6 },
+    },
     null,
     2,
   )
