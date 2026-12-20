@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>STARK ENGINE · Foundry</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <header>
+    <strong>◈ STARK <span>ENGINE</span></strong
+    ><small>MARK I　/　FOUNDRY</small><output id="stats">起動中</output>
+  </header>
+  <main>
+    <section id="stage" aria-label="3Dビューポート">
+      <div id="overlay">
+        <b id="mode">INITIALIZING</b>　<span id="clock"></span>
+      </div>
+      <nav>
+        <button id="play" disabled>▶ 再生</button
+        ><button id="step">1コマ</button><button id="reset">↺ 編集に戻る</button
+        ><button id="home">視点リセット</button>
+      </nav>
+    </section>
+    <aside>
+      <h2>01　/　SCENE <span id="count"></span></h2>
+      <div id="add">
+        <button data-kind="ball">＋ 球</button
+        ><button data-kind="box">＋ 箱</button
+        ><button data-kind="drum">＋ 円柱</button>
+      </div>
+      <select id="objects" aria-label="物体を選択"></select>
+      <h2>02　/　INSPECTOR</h2>
+      <div id="fields"></div>
+      <button id="remove">選択を削除</button>
+      <h2>03　/　WORLD</h2>
+      <label
+        >重力 <output id="g"></output
+        ><input
+          type="range"
+          min="0"
+          max="25"
+          step=".01"
+          value="9.81"
+          id="gravity"
+      /></label>
+      <p id="help">
+        ドラッグで回転、ピンチでズーム。物体をタップして選択。再生中は重力のみ変更できます。
+      </p>
+    </aside>
+  </main>
+  <script type="module" src="./src/main.ts"></script>
+</html>

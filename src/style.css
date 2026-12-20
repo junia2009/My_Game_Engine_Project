@@ -1,0 +1,171 @@
+* {
+  box-sizing: border-box;
+}
+:root {
+  color-scheme: dark;
+  --line: #20364b;
+  --cyan: #66e7ff;
+}
+body {
+  background: #080f1b;
+  color: #d4e3ef;
+  font: 13px system-ui;
+  margin: 0;
+}
+header,
+nav,
+#add {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+header {
+  height: 56px;
+  padding: 0 20px;
+  border-bottom: 1px solid var(--line);
+  gap: 25px;
+}
+strong {
+  font-size: 16px;
+  letter-spacing: 2px;
+}
+strong span,
+b,
+output,
+h2 {
+  color: var(--cyan);
+}
+small,
+h2,
+#overlay,
+output {
+  font: 12px monospace;
+  letter-spacing: 1px;
+}
+small,
+p {
+  color: #93aec2;
+}
+#stats {
+  margin-left: auto;
+  letter-spacing: 0;
+}
+main {
+  height: calc(100dvh - 56px);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 285px;
+}
+#stage {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+}
+canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#overlay,
+nav {
+  position: absolute;
+  z-index: 1;
+}
+#overlay {
+  left: 18px;
+  top: 18px;
+  pointer-events: none;
+}
+nav {
+  bottom: 16px;
+  width: 100%;
+  justify-content: center;
+}
+aside {
+  border-left: 1px solid var(--line);
+  padding: 0 18px 20px;
+  overflow: auto;
+}
+h2 {
+  margin: 20px 0 12px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+#count {
+  float: right;
+}
+button,
+select {
+  cursor: pointer;
+  font: inherit;
+  border: 1px solid #33516a;
+  background: #122338;
+  padding: 9px;
+  border-radius: 6px;
+}
+button:disabled,
+select:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+button:enabled:hover,
+button:focus-visible {
+  border-color: var(--cyan);
+}
+#play {
+  background: var(--cyan);
+  color: #031927;
+  font-weight: bold;
+}
+#add button {
+  flex: 1;
+  padding: 8px 3px;
+}
+select,
+#remove {
+  width: 100%;
+  margin-top: 10px;
+}
+label {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  margin: 9px 0;
+}
+input[type='range'] {
+  grid-column: 1/-1;
+  width: 100%;
+  accent-color: var(--cyan);
+}
+p {
+  line-height: 1.7;
+}
+@media (max-width: 740px) {
+  header {
+    padding: 0 10px;
+    gap: 3px;
+    height: 46px;
+  }
+  strong {
+    font-size: 13px;
+    letter-spacing: 1px;
+  }
+  small {
+    display: none;
+  }
+  main {
+    grid-template-columns: 100%;
+    grid-template-rows: 54% 46%;
+    height: calc(100dvh - 46px);
+  }
+  aside {
+    border-top: 1px solid var(--line);
+  }
+  nav {
+    gap: 4px;
+    bottom: 8px;
+  }
+  nav button {
+    font-size: 12px;
+    padding: 9px 6px;
+  }
+}
