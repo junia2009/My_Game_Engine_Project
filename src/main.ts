@@ -1,3 +1,5 @@
+import { History, transform, below, unlink, type Pose } from './editor'
+import type { Tool } from './viewport'
 import { encodeScene, parseScene, storageKey, maxBytes } from './scene'
 import R from '@dimforge/rapier3d-compat'
 import { Simulation, dt, type Item, type Shape } from './simulation'
@@ -16,10 +18,30 @@ async function boot() {
   let running = false,
     elapsed = 0
   const list = el('objects') as HTMLSelectElement
-  const view = viewport(el('stage'), (item) => {
-    selected = item
-    refresh()
-  })
+  const history = new History()
+  const idx = () => (selected ? items.indexOf(selected) : -1)
+  const parent = el('parent') as HTMLSelectElement
+  const finish = el('finish') as HTMLSelectElement
+  const tools = document.querySelectorAll<HTMLButtonElement>('[data-tool]')
+  const view = viewport(
+    el('stage'),
+    (item) => {
+      selected = item
+      refresh()
+    },
+    (pose) => {
+      if (!sim && selected) {
+        apply(pose)
+        syncFields()
+      }
+    },
+    () => {
+      if (!sim) {
+        commit()
+        refresh()
+      }
+    },
+  )
   const creators = document.querySelectorAll<HTMLButtonElement>('[data-kind]')
   const gravity = input('gravity')
   gravity.oninput = () => (el('g').textContent = gravity.value + ' m/s²')
@@ -32,16 +54,79 @@ async function boot() {
     gravity.dispatchEvent(new Event('input'))
   }
   const serialize = () => encodeScene(items, gravity.valueAsNumber)
+  function syncFields() {
+    if (!selected) return
+    for (const k of ['x', 'y', 'z', 'yaw', 'radius', 'bounce'] as const) {
+      const range = input(k)
+      if (k === 'y') range.min = String(selected.radius)
+      range.value = String(selected[k])
+      range.previousElementSibling!.textContent = range.value
+    }
+  }
+  function apply(p: Partial<Pose>) {
+    if (!transform(items, history.current.items, idx(), p)) {
+      notice('範囲外です。子の位置・サイズも確認してください')
+      syncFields()
+    } else notice('編集中　・　ブラウザ保存は手動です')
+  }
+  function buttons() {
+    button('undo').disabled = !!sim || !history.canUndo
+    button('redo').disabled = !!sim || !history.canRedo
+  }
+  function commit() {
+    history.record({ items, gravity: gravity.valueAsNumber, index: idx() })
+    buttons()
+  }
+  function replace(data: { items: Item[]; gravity: number; index?: number }) {
+    items.forEach((item) => view.remove(item))
+    items.splice(0, items.length, ...data.items)
+    items.forEach((item) => view.add(item))
+    selected = items[data.index ?? items.length - 1]
+    setGravity(data.gravity)
+    refresh()
+  }
+  function travel(delta: 1 | -1) {
+    if (sim) return
+    const state = history.move(delta)
+    if (state) {
+      replace(state)
+      notice(delta < 0 ? '元に戻しました' : 'やり直しました')
+    }
+  }
+  button('undo').onclick = () => travel(-1)
+  button('redo').onclick = () => travel(1)
+  gravity.onchange = () => {
+    if (!sim) commit()
+  }
+  window.addEventListener('keydown', (e) => {
+    if (sim || !(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== 'z') return
+    e.preventDefault()
+    travel(e.shiftKey ? 1 : -1)
+  })
+  for (const b of tools)
+    b.onclick = () => {
+      for (const other of tools)
+        other.setAttribute('aria-pressed', String(b === other))
+      view.tool(b.dataset.tool as Tool)
+    }
+  parent.onchange = () => {
+    if (!selected || sim) return
+    if (parent.value === '') delete selected.parent
+    else selected.parent = Number(parent.value)
+    commit()
+    refresh()
+  }
+  finish.onchange = () => {
+    if (!selected || sim) return
+    selected.finish = finish.value as Item['finish']
+    commit()
+  }
   function restore(raw: string) {
     if (sim) return
     const data = parseScene(raw)
     if (!confirm('現在の編集内容を読み込んだシーンに置き換えますか？')) return
-    for (const item of items) view.remove(item)
-    items.splice(0, items.length, ...data.items)
-    items.forEach((item) => view.add(item))
-    selected = items.at(-1)
-    setGravity(data.gravity)
-    refresh()
+    replace(data)
+    commit()
     notice('シーンを読み込みました')
   }
   button('save').onclick = () => {
@@ -108,13 +193,37 @@ async function boot() {
     button('remove').disabled = !!sim || !selected
     creators.forEach((b) => (b.disabled = !!sim || items.length >= 100))
     el('count').textContent = items.length + ' / 100'
-    list.replaceChildren(
-      ...items.map(
-        (item, i) => new Option(names[item.kind] + '　' + (i + 1), String(i)),
-      ),
-    )
+    buttons()
+    tools.forEach((b) => (b.disabled = !!sim || !selected))
+    parent.disabled = finish.disabled = !!sim || !selected
+    const title = (i: number) => names[items[i].kind] + ' ' + (i + 1)
+    parent.replaceChildren(new Option('なし', ''))
+    list.replaceChildren()
+    const tree = el('tree')
+    tree.replaceChildren()
+    function branch(root?: number, depth = 0) {
+      items.forEach((obj, i) => {
+        if (obj.parent !== root) return
+        list.add(new Option('　'.repeat(depth) + title(i), String(i)))
+        const row = document.createElement('button')
+        row.style.paddingLeft = 12 + depth * 12 + 'px'
+        row.textContent = (depth ? '└ ' : '') + title(i)
+        row.style.setProperty('--swatch', obj.color)
+        row.setAttribute('aria-pressed', String(selected === obj))
+        row.onclick = () => {
+          selected = obj
+          refresh()
+        }
+        tree.append(row)
+        if (!below(items, i, idx())) parent.add(new Option(title(i), String(i)))
+        branch(i, depth + 1)
+      })
+    }
+    branch()
     list.disabled = !selected
-    if (selected) list.selectedIndex = items.indexOf(selected)
+    list.value = String(idx())
+    parent.value = String(selected?.parent ?? '')
+    finish.value = selected?.finish ?? 'standard'
     const fields = el('fields')
     fields.replaceChildren()
     const item = selected
@@ -143,17 +252,25 @@ async function boot() {
         value: item[key],
         disabled: !!sim,
       })
+      range.onchange = commit
       range.oninput = () => {
-        item[key] = range.valueAsNumber
-        out.value = range.value
-        if (key === 'radius') {
-          input('y').min = range.value
-          input('y').dispatchEvent(new Event('input'))
-        }
+        const value = range.valueAsNumber
+        if (key === 'bounce') item.bounce = value
+        else if (key === 'radius')
+          apply({
+            radius: value,
+            y: Math.max(history.current.items[idx()].y, value),
+          })
+        else apply({ [key]: value })
+        syncFields()
       }
     }
     const color = document.createElement('input')
     Object.assign(color, { type: 'color', value: item.color, disabled: !!sim })
+    color.onchange = () => {
+      commit()
+      refresh()
+    }
     color.oninput = () => (item.color = color.value)
     const label = document.createElement('label')
     label.append('カラー', color)
@@ -169,6 +286,7 @@ async function boot() {
   add('box', -2, 1, 0, '#536dd9')
   add('drum', 2, 1.6, 0, '#ff945e')
   add('ball', 0, 4, 0, '#36d9ff')
+  commit()
   creators.forEach(
     (b) =>
       (b.onclick = () => {
@@ -190,17 +308,20 @@ async function boot() {
           ((Math.floor(i / 5) % 5) - 2) * 2,
           '#65efd7',
         )
+        commit()
       }),
   )
   list.onchange = () => {
-    selected = items[list.selectedIndex]
+    selected = items[Number(list.value)]
     refresh()
   }
   button('remove').onclick = () => {
     if (!selected || sim) return
+    unlink(items, idx())
     view.remove(selected)
     items.splice(items.indexOf(selected), 1)
     selected = items.at(-1)
+    commit()
     refresh()
   }
   button('home').onclick = view.home
@@ -220,6 +341,7 @@ async function boot() {
     running = false
     sim?.dispose()
     sim = undefined
+    commit()
     refresh()
   }
   let last = performance.now(),

@@ -15,7 +15,7 @@ function numberIn(value: unknown, min: number, max: number, step: number) {
   return value
 }
 
-function decodeItem(value: unknown): Item {
+function decodeItem(value: unknown, version: number): Item {
   if (!value || typeof value !== 'object') throw Error()
   const { kind, x, y, z, radius, yaw, bounce, color } = value as Record<
     string,
@@ -24,7 +24,23 @@ function decodeItem(value: unknown): Item {
   if (kind !== 'box' && kind !== 'drum' && kind !== 'ball') throw Error()
   if (typeof color !== 'string' || !/^#[0-9a-f]{6}$/i.test(color)) throw Error()
   const r = numberIn(radius, 0.2, 2, 0.1)
+  const extra: Pick<Item, 'parent' | 'finish'> = {}
+  if (version === 2) {
+    const { parent, finish } = value as Record<string, unknown>
+    if (parent !== undefined) extra.parent = numberIn(parent, 0, 99, 1)
+    if (finish !== undefined) {
+      if (
+        finish !== 'standard' &&
+        finish !== 'metal' &&
+        finish !== 'glass' &&
+        finish !== 'light'
+      )
+        throw Error()
+      extra.finish = finish
+    }
+  }
   return {
+    ...extra,
     kind,
     color,
     radius: r,
@@ -41,20 +57,32 @@ export function parseScene(raw: string) {
   const data = JSON.parse(raw)
   if (
     data?.format !== 'stark' ||
-    data.version !== 1 ||
+    ![1, 2].includes(data.version) ||
     !Array.isArray(data.items) ||
     data.items.length > 100
   )
     throw Error()
+  const items: Item[] = data.items.map((v: unknown) =>
+    decodeItem(v, data.version),
+  )
+  for (let i = 0; i < items.length; i++) {
+    let current: number | undefined = i
+    const seen = new Set<number>()
+    while (current !== undefined) {
+      if (!items[current] || seen.has(current)) throw Error()
+      seen.add(current)
+      current = items[current].parent
+    }
+  }
   return {
     gravity: numberIn(data.gravity, 0, 25, 0.01),
-    items: data.items.map(decodeItem) as Item[],
+    items,
   }
 }
 
 export function encodeScene(items: Item[], gravity: number) {
   return JSON.stringify(
-    { format: 'stark', version: 1, gravity, items },
+    { format: 'stark', version: 2, gravity, items },
     null,
     2,
   )

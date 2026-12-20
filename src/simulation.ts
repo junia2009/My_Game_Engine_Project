@@ -10,6 +10,8 @@ export interface Item {
   yaw: number
   bounce: number
   color: string
+  parent?: number
+  finish?: 'metal' | 'glass' | 'light' | 'standard'
 }
 
 export const dt = 1 / 60

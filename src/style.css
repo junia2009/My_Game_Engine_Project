@@ -214,3 +214,127 @@ p {
     margin-top: 8px;
   }
 }
+#toolbar {
+  position: absolute;
+  top: 46px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 3px;
+  padding: 4px;
+  z-index: 2;
+  white-space: nowrap;
+  background: #07101fdf;
+  border-radius: 10px;
+  border: 1px solid #25475f;
+}
+#toolbar button {
+  padding: 6px 10px;
+  border-color: transparent;
+  background: transparent;
+}
+button[aria-pressed='true'],
+#toolbar button[aria-pressed='true'] {
+  background: #103347;
+  color: #77edff;
+  border-color: #328399;
+}
+#tree {
+  display: grid;
+  gap: 4px;
+  margin-top: 14px;
+  overflow: auto;
+  max-height: 50dvh;
+}
+#tree button {
+  text-align: left;
+  white-space: nowrap;
+}
+#tree button:before {
+  content: '';
+  display: inline-block;
+  background: var(--swatch);
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  margin-right: 10px;
+}
+label select {
+  margin: 0;
+  width: 156px;
+  padding: 6px;
+}
+.library {
+  border-right: 1px solid var(--line);
+}
+@media (min-width: 1001px) {
+  main {
+    grid-template-columns: 268px minmax(0, 1fr) 272px;
+  }
+  #objects {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .library {
+    display: contents;
+  }
+  #tree {
+    display: none;
+  }
+  main {
+    overflow: auto;
+    grid-template-rows: auto auto auto auto auto 1fr;
+    grid-template-columns: minmax(0, 1fr) 285px;
+  }
+  #stage {
+    grid-area: 1/1/7/2;
+  }
+  .library > * {
+    grid-column: 2;
+    margin-left: 14px;
+    margin-right: 14px;
+  }
+  .library + section + aside {
+    grid-area: 5/2/7/3;
+  }
+}
+@media (max-width: 740px) {
+  main {
+    display: flex;
+    flex-direction: column;
+  }
+  #stage {
+    order: -1;
+    flex: none;
+    height: clamp(355px, 54%, 560px);
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    background: #08101c;
+  }
+  .library + section + aside {
+    overflow: visible;
+    flex: none;
+  }
+  #toolbar {
+    top: 35px;
+  }
+  #toolbar button {
+    padding: 5px 8px;
+  }
+  #overlay {
+    top: 10px;
+  }
+  #add {
+    margin-bottom: 5px;
+  }
+  nav {
+    flex-wrap: wrap;
+  }
+}
+@media (max-height: 590px) and (max-width: 740px) {
+  #stage {
+    position: relative;
+  }
+}

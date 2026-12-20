@@ -2,16 +2,39 @@
 <html lang="ja">
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>STARK ENGINE · Foundry</title>
+  <title>STARK ENGINE · Studio</title>
   <link rel="stylesheet" href="./src/style.css" />
   <header>
     <strong>◈ STARK <span>ENGINE</span></strong
-    ><small>MARK I　/　FOUNDRY</small><output id="stats">起動中</output>
+    ><small>MARK II　/　STUDIO</small><output id="stats">起動中</output>
   </header>
   <main>
+    <aside class="library">
+      <div id="project">
+        <button id="save">保存</button><button id="load">復元</button>
+        <button id="export">書出</button><button id="import">読込</button>
+        <input type="file" id="file" accept=".stark,.json" hidden />
+      </div>
+      <div id="notice" role="status">保存先はこのブラウザ内です</div>
+      <h2>01　/　SCENE <span id="count"></span></h2>
+      <div id="add">
+        <button data-kind="ball">＋ 球</button
+        ><button data-kind="box">＋ 箱</button
+        ><button data-kind="drum">＋ 円柱</button>
+      </div>
+      <div id="tree"></div>
+    </aside>
     <section id="stage" aria-label="3Dビューポート">
       <div id="overlay">
         <b id="mode">INITIALIZING</b>　<span id="clock"></span>
+      </div>
+      <div id="toolbar">
+        <button data-tool="select" aria-pressed="true">選択</button>
+        <button data-tool="translate">移動</button>
+        <button data-tool="rotate">回転</button>
+        <button data-tool="scale">拡縮</button>
+        <button id="undo" aria-label="元に戻す">↶</button>
+        <button id="redo" aria-label="やり直す">↷</button>
       </div>
       <div id="chronos">
         <div>CHRONOS　<output id="span"></output></div>
@@ -32,20 +55,17 @@
       </nav>
     </section>
     <aside>
-      <div id="project">
-        <button id="save">保存</button><button id="load">復元</button>
-        <button id="export">書出</button><button id="import">読込</button>
-        <input type="file" id="file" accept=".stark,.json" hidden />
-      </div>
-      <div id="notice" role="status">保存先はこのブラウザ内です</div>
-      <h2>01　/　SCENE <span id="count"></span></h2>
-      <div id="add">
-        <button data-kind="ball">＋ 球</button
-        ><button data-kind="box">＋ 箱</button
-        ><button data-kind="drum">＋ 円柱</button>
-      </div>
       <select id="objects" aria-label="物体を選択"></select>
       <h2>02　/　INSPECTOR</h2>
+      <label>親<select id="parent"></select></label>
+      <label
+        >材質<select id="finish">
+          <option value="standard">標準</option>
+          <option value="metal">金属</option>
+          <option value="glass">半透明ガラス</option>
+          <option value="light">自己発光</option>
+        </select></label
+      >
       <div id="fields"></div>
       <button id="remove">選択を削除</button>
       <h2>03　/　WORLD</h2>
@@ -60,7 +80,7 @@
           id="gravity"
       /></label>
       <p id="help">
-        ドラッグで回転、ピンチでズーム。物体をタップして選択。再生中は重力のみ変更できます。
+        空白をドラッグして視点を回転。物体を選んで上のツールを切り替え、ハンドルをドラッグ。親子の連動は編集時のみです。
       </p>
     </aside>
   </main>

@@ -1,8 +1,16 @@
+import { TransformControls } from 'three/addons/controls/TransformControls.js'
+import type { Pose } from './editor'
+export type Tool = 'select' | 'translate' | 'rotate' | 'scale'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import type { Item, Simulation } from './simulation'
 
-export function viewport(host: HTMLElement, select: (item: Item) => void) {
+export function viewport(
+  host: HTMLElement,
+  select: (item: Item) => void,
+  edit: (pose: Partial<Pose>) => void,
+  commit: () => void,
+) {
   const renderer = new T.WebGLRenderer({ antialias: true })
   const canvas = renderer.domElement
   host.append(canvas)
@@ -71,11 +79,51 @@ export function viewport(host: HTMLElement, select: (item: Item) => void) {
     Item,
     T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>
   >()
+  const gizmo = new TransformControls(camera, canvas)
+  scene.add(gizmo.getHelper())
+  gizmo.setSize(0.86)
+  let mode: Tool = 'select'
+  let used = false
+  gizmo.addEventListener('dragging-changed', () => {
+    controls.enabled = !gizmo.dragging
+    if (gizmo.dragging) used = true
+    else commit()
+  })
+  const snap = (n: number) => Math.round(n * 10) / 10
+  gizmo.addEventListener('objectChange', () => {
+    const obj = gizmo.object
+    if (!obj || !gizmo.dragging) return
+    if (mode === 'translate')
+      edit({
+        x: snap(obj.position.x),
+        y: snap(obj.position.y),
+        z: snap(obj.position.z),
+      })
+    if (mode === 'rotate') {
+      const q = obj.quaternion
+      edit({
+        yaw:
+          ((Math.round(T.MathUtils.radToDeg(2 * Math.atan2(q.y, q.w))) + 540) %
+            360) -
+          180,
+      })
+    }
+    if (mode === 'scale') {
+      const axis = gizmo.axis?.[0]?.toLowerCase()
+      const value =
+        axis === 'y' ? obj.scale.y : axis === 'z' ? obj.scale.z : obj.scale.x
+      const radius = Math.max(0.2, Math.min(2, snap(value)))
+      edit({ radius, y: Math.max(radius, obj.position.y) })
+    }
+  })
+  canvas.addEventListener('pointerdown', () => (used = false), true)
+  canvas.addEventListener('pointercancel', () => gizmo.pointerUp(null))
   const ray = new T.Raycaster()
   let start = new T.Vector2()
   canvas.addEventListener('pointerdown', (e) => start.set(e.clientX, e.clientY))
   canvas.addEventListener('pointerup', (e) => {
-    if (start.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 4) return
+    if (used || start.distanceTo(new T.Vector2(e.clientX, e.clientY)) > 4)
+      return
     const rect = canvas.getBoundingClientRect()
     ray.setFromCamera(
       new T.Vector2(
@@ -89,6 +137,12 @@ export function viewport(host: HTMLElement, select: (item: Item) => void) {
   })
   return {
     home,
+    tool(value: Tool) {
+      mode = value
+      gizmo.showX = gizmo.showZ = mode !== 'rotate'
+      if (mode !== 'select') gizmo.setMode(mode)
+      else gizmo.detach()
+    },
     add(item: Item) {
       const mesh = new T.Mesh(
         geometries[item.kind],
@@ -105,6 +159,7 @@ export function viewport(host: HTMLElement, select: (item: Item) => void) {
     },
     remove(item: Item) {
       const mesh = meshes.get(item)!
+      if (gizmo.object === mesh) gizmo.detach()
       scene.remove(mesh)
       mesh.material.dispose()
       meshes.delete(item)
@@ -113,6 +168,20 @@ export function viewport(host: HTMLElement, select: (item: Item) => void) {
       for (const [item, mesh] of meshes) {
         mesh.scale.setScalar(item.radius)
         mesh.material.color.set(item.color)
+        const m = mesh.material
+        const glass = item.finish === 'glass',
+          metal = item.finish === 'metal'
+        if (m.transparent !== glass) {
+          m.transparent = glass
+          m.needsUpdate = true
+        }
+        m.opacity = glass ? 0.36 : 1
+        m.depthWrite = !glass
+        m.metalness = metal ? 0.86 : glass ? 0 : 0.28
+        m.roughness = metal ? 0.17 : glass ? 0.06 : 0.27
+        m.emissive.set(item.finish === 'light' ? item.color : 0)
+        m.emissiveIntensity = 1.4
+        mesh.castShadow = !glass
         if (sim) {
           mesh.position.copy(sim.body(item).translation())
           mesh.quaternion.copy(sim.body(item).rotation())
@@ -120,6 +189,12 @@ export function viewport(host: HTMLElement, select: (item: Item) => void) {
           mesh.position.set(item.x, item.y, item.z)
           mesh.rotation.set(0, T.MathUtils.degToRad(item.yaw), 0)
         }
+      }
+      const target =
+        selected && !sim && mode !== 'select' ? meshes.get(selected) : undefined
+      if (target !== gizmo.object) {
+        if (target) gizmo.attach(target)
+        else gizmo.detach()
       }
       outline.visible = !!selected
       if (selected) outline.setFromObject(meshes.get(selected)!)
