@@ -169,3 +169,48 @@ p {
     padding: 9px 6px;
   }
 }
+#chronos {
+  position: absolute;
+  bottom: 68px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(520px, 94%);
+  padding: 8px 12px 3px;
+  border: 1px solid #33516a;
+  border-radius: 9px;
+  background: #070f1ed9;
+  font: 11px monospace;
+  color: #7cdbee;
+}
+#timeline {
+  margin: 6px 0 0;
+  cursor: ew-resize;
+}
+#timeline:disabled {
+  opacity: 0.45;
+}
+#span {
+  float: right;
+}
+#project {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 5px;
+  margin-top: 14px;
+}
+#notice {
+  color: #95c1d5;
+  font-size: 12px;
+  margin-top: 7px;
+}
+#notice + h2 {
+  margin-top: 10px;
+}
+@media (max-width: 740px) {
+  #chronos {
+    bottom: 52px;
+  }
+  #project {
+    margin-top: 8px;
+  }
+}

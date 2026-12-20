@@ -2,7 +2,7 @@
   "name": "stark-foundry",
   "private": true,
   "type": "module",
-  "version": "0.1.0-alpha.1",
+  "version": "0.1.0-alpha.2",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build --base=./",

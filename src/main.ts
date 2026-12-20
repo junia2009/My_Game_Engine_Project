@@ -1,3 +1,4 @@
+import { encodeScene, parseScene, storageKey, maxBytes } from './scene'
 import R from '@dimforge/rapier3d-compat'
 import { Simulation, dt, type Item, type Shape } from './simulation'
 import { viewport } from './viewport'
@@ -24,7 +25,81 @@ async function boot() {
   gravity.oninput = () => (el('g').textContent = gravity.value + ' m/s²')
   gravity.dispatchEvent(new Event('input'))
 
+  const notice = (message: string) => (el('notice').textContent = message)
+  const timeline = input('timeline')
+  const setGravity = (g: number) => {
+    gravity.value = String(g)
+    gravity.dispatchEvent(new Event('input'))
+  }
+  const serialize = () => encodeScene(items, gravity.valueAsNumber)
+  function restore(raw: string) {
+    if (sim) return
+    const data = parseScene(raw)
+    if (!confirm('現在の編集内容を読み込んだシーンに置き換えますか？')) return
+    for (const item of items) view.remove(item)
+    items.splice(0, items.length, ...data.items)
+    items.forEach((item) => view.add(item))
+    selected = items.at(-1)
+    setGravity(data.gravity)
+    refresh()
+    notice('シーンを読み込みました')
+  }
+  button('save').onclick = () => {
+    try {
+      if (
+        localStorage.getItem(storageKey) &&
+        !confirm('ブラウザ内の保存データを上書きしますか？')
+      )
+        return
+      localStorage.setItem(storageKey, serialize())
+      notice('このブラウザに保存しました')
+    } catch {
+      notice('保存できません。書出をお試しください')
+    }
+  }
+  button('load').onclick = () => {
+    try {
+      const raw = localStorage.getItem(storageKey)
+      if (!raw) return notice('保存データがありません')
+      restore(raw)
+    } catch {
+      notice('保存データを読み込めません')
+    }
+  }
+  button('export').onclick = () => {
+    const a = document.createElement('a')
+    a.href = URL.createObjectURL(
+      new Blob([serialize()], { type: 'application/json' }),
+    )
+    a.download = 'Foundry.stark'
+    a.click()
+    setTimeout(() => URL.revokeObjectURL(a.href), 30000)
+  }
+  const file = input('file')
+  button('import').onclick = () => file.click()
+  file.onchange = async () => {
+    const f = file.files?.[0]
+    file.value = ''
+    if (!f) return
+    try {
+      if (f.size > maxBytes) throw Error()
+      restore(await f.text())
+    } catch {
+      notice('無効なシーンです。形式や容量を確認してください')
+    }
+  }
+  timeline.oninput = () => {
+    if (!sim) return
+    running = false
+    const g = sim.seek(timeline.valueAsNumber)
+    if (g !== undefined) setGravity(g)
+    refresh()
+  }
+
   function refresh() {
+    for (const id of ['save', 'load', 'import', 'export'])
+      button(id).disabled = !!sim
+
     el('mode').textContent = running ? 'LIVE' : sim ? 'PAUSED' : 'EDIT'
     button('play').textContent = running ? 'Ⅱ 一時停止' : '▶ 再生'
     button('play').disabled = !selected
@@ -164,6 +239,19 @@ async function boot() {
       selected && (sim ? sim.body(selected).translation().y : selected.y)
     el('clock').textContent =
       ((sim?.ticks ?? 0) * dt).toFixed(2) + ' s　Y ' + (y?.toFixed(2) ?? '—')
+    const end = sim?.end ?? 0
+    timeline.disabled = !end
+    timeline.min = String(sim?.start ?? 0)
+    timeline.max = String(end)
+    timeline.value = String(sim?.ticks ?? 0)
+    el('span').textContent = !end
+      ? '再生で記録開始'
+      : sim && sim.ticks < end
+        ? '再生・コマ送りで以降を上書き'
+        : ((sim?.start ?? 0) * dt).toFixed(2) +
+          ' – ' +
+          (end * dt).toFixed(2) +
+          ' s'
     frames++
     if (now - sample >= 750) {
       const ms = (now - sample) / frames

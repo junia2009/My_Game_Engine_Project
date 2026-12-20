@@ -13,6 +13,18 @@
       <div id="overlay">
         <b id="mode">INITIALIZING</b>　<span id="clock"></span>
       </div>
+      <div id="chronos">
+        <div>CHRONOS　<output id="span"></output></div>
+        <input
+          type="range"
+          id="timeline"
+          aria-label="実験の時刻"
+          min="0"
+          max="0"
+          value="0"
+          disabled
+        />
+      </div>
       <nav>
         <button id="play" disabled>▶ 再生</button
         ><button id="step">1コマ</button><button id="reset">↺ 編集に戻る</button
@@ -20,6 +32,12 @@
       </nav>
     </section>
     <aside>
+      <div id="project">
+        <button id="save">保存</button><button id="load">復元</button>
+        <button id="export">書出</button><button id="import">読込</button>
+        <input type="file" id="file" accept=".stark,.json" hidden />
+      </div>
+      <div id="notice" role="status">保存先はこのブラウザ内です</div>
       <h2>01　/　SCENE <span id="count"></span></h2>
       <div id="add">
         <button data-kind="ball">＋ 球</button
