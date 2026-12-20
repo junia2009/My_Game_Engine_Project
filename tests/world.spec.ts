@@ -78,6 +78,8 @@ test('open island, walk, change daylight, restore settings and exit to physics',
   await id('lite').click()
   await expect(id('lite')).toHaveAttribute('aria-pressed', 'true')
   await page.locator('#options summary').click()
+  await id('drop').click()
+  await expect(id('perf')).toContainText('FPS')
   await id('seed').fill('131')
   await id('seed').press('Tab')
   await id('relief').fill('14')

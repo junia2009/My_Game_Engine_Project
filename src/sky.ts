@@ -14,18 +14,31 @@ export function skyAndSea(scene: T.Scene) {
       depthWrite: false,
       uniforms: {
         sun: { value: sun },
+        drift: { value: 0 },
         topColor: { value: top },
         horizon: { value: horizon },
       },
       vertexShader: `varying vec3 ray;
       void main(){ ray=position;gl_Position=projectionMatrix*viewMatrix*vec4(position+cameraPosition,1.); }`,
       fragmentShader: `varying vec3 ray; uniform vec3 sun,topColor,horizon;
+    uniform float drift;
+    float hash(vec2 p){return fract(sin(dot(p,vec2(37.12,81.8)))*18323.29);}
+    float noise2(vec2 p){
+      vec2 i=floor(p),f=smoothstep(vec2(0.),vec2(1.),fract(p));
+      return mix(mix(hash(i),hash(i+vec2(1,0)),f.x),mix(hash(i+vec2(0,1)),hash(i+1.),f.x),f.y);
+    }
     void main(){
       vec3 d=normalize(ray);float t=dot(d,sun);
       vec3 c=mix(horizon,topColor,pow(clamp(d.y,0.,1.),.52));
       float stars=fract(sin(dot(floor(d*370.),vec3(12.9898,78.233,37.719)))*43758.545);
       c+=vec3(.68,.81,1.)*(smoothstep(.997,1.,stars)*smoothstep(.02,.32,d.y)*smoothstep(.02,.27,-sun.y)+smoothstep(.99965,.99973,-t));
       c+=vec3(1.,.72,.34)*(pow(max(t,0.),16.)*.26+pow(max(t,0.),256.)*.87+smoothstep(.99925,.9994,t)*3.);
+      if(d.y>.015){
+        vec2 q=d.xz/(d.y+.09)*2.+vec2(drift*.024,0.);
+        float field=.58*noise2(q)+.29*noise2(q*2.75)+.13*noise2(q*7.);
+        float opacity=smoothstep(.47,.75,field)*smoothstep(.015,.19,d.y);
+        c=mix(c,mix(horizon,vec3(1.),.32*smoothstep(-.1,.3,sun.y)),opacity*.75);
+      }
       gl_FragColor=vec4(c,1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
@@ -110,6 +123,7 @@ export function skyAndSea(scene: T.Scene) {
     fade = new T.Color('#c8f1ff'),
     moon = new T.Color('#aacfff')
   return (hour: number, seconds: number, lite: boolean) => {
+    sky.material.uniforms.drift.value = seconds
     simple.visible = lite
     water.visible = !lite
     light.castShadow = !lite

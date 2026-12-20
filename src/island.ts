@@ -1,3 +1,4 @@
+import type { Barrier } from './evolve'
 import * as T from 'three'
 
 export interface IslandConfig {
@@ -96,6 +97,7 @@ export function buildIsland(config: IslandConfig) {
       p.getY(k + 161) * (1 - u)
     )
   }
+  const barriers: Barrier[] = []
   const ground = new T.Mesh(
     land,
     new T.MeshStandardMaterial({ vertexColors: true, flatShading: true }),
@@ -143,13 +145,117 @@ export function buildIsland(config: IslandConfig) {
     if (Math.hypot(x, z) < 11) continue
     const s = 0.5 + rand() ** 2 * 1.14
     if (h > -0.5 && h < 6 && trunks.count < 360 && rand() < 0.68) {
+      barriers.push({
+        x,
+        z,
+        r: s * 0.15,
+        bottom: h - 0.3 * s,
+        top: h + 2.65 * s,
+        kind: 'tree',
+      })
       place(trunks, x, h + 0.54 * s, z, s, s, '#6c4132')
       place(needles, x, h + 1.78 * s, z, s, s, '#185c46')
       place(needles, x, h + 2.65 * s, z, 0.74 * s, 0.83 * s, '#34825a')
-    } else if (h > seaLevel - 0.35 && rocks.count < 200)
+    } else if (h > seaLevel - 0.35 && rocks.count < 200) {
+      barriers.push({
+        x,
+        z,
+        r: s * 0.75,
+        bottom: h - 0.61 * s,
+        top: h + 0.61 * s,
+        kind: 'rock',
+      })
       place(rocks, x, h, z, s * 0.75, s * 0.61, '#808378')
+    }
   }
-  return { group, height: surface, trees: trunks.count, rocks: rocks.count }
+
+  // Reuse exact elevation samples on a coarser index grid for aerial views.
+  const coarse = new T.BufferGeometry()
+  const indices: number[] = []
+  for (let j = 16; j < 144; j += 2)
+    for (let i = 16; i < 144; i += 2) {
+      const a = j * 161 + i
+      indices.push(a, a + 322, a + 2, a + 322, a + 324, a + 2)
+    }
+  coarse.setAttribute('position', p.clone())
+  coarse.setAttribute('color', land.getAttribute('color').clone())
+  coarse.setIndex(indices)
+  coarse.computeVertexNormals()
+  const farGround = new T.Mesh(
+    coarse,
+    new T.MeshLambertMaterial({ vertexColors: true, flatShading: true }),
+  )
+  farGround.receiveShadow = true
+  group.add(farGround)
+  const farTrees = batch(new T.ConeGeometry(1, 3.4, 5, 1, true), 360)
+  const farRocks = batch(new T.OctahedronGeometry(1), 200)
+  for (const b of barriers) {
+    if (b.kind === 'tree')
+      place(
+        farTrees,
+        b.x,
+        b.bottom + b.r * 13,
+        b.z,
+        b.r / 0.15,
+        b.r / 0.15,
+        '#245d44',
+      )
+    else
+      place(
+        farRocks,
+        b.x,
+        (b.bottom + b.top) / 2,
+        b.z,
+        b.r,
+        b.r * 0.81,
+        '#808378',
+      )
+  }
+  const blades = batch(new T.ConeGeometry(0.065, 0.42, 3, 1, true), 3200)
+  blades.castShadow = false
+  for (let i = 0; i < 4600 && blades.count < 3200; i++) {
+    const x = rand() * 54 - 27,
+      z = rand() * 54 - 27,
+      h = surface(x, z)
+    if (h < -0.45 || h > 4 || Math.hypot(x, z) < 3) continue
+    const size = 0.48 + rand() * 0.9
+    place(blades, x, h + 0.17 * size, z, size, size, '#93b95a')
+  }
+  const wind = { value: 0 }
+  for (const m of [needles, blades]) {
+    m.material.onBeforeCompile = (shader) => {
+      shader.uniforms.windTime = wind
+      shader.vertexShader =
+        'uniform float windTime;\n' +
+        shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          `
+        #include <begin_vertex>
+        float phase=windTime*1.85+instanceMatrix[3].x*.51+instanceMatrix[3].z*.24;
+        transformed.x+=.065*(sin(phase)+.33*sin(phase*2.3))*max(position.y+.18,0.);
+      `,
+        )
+    }
+  }
+  const lod = (distance: number, time: number, lite: boolean) => {
+    const far = distance > 48
+    ground.visible = trunks.visible = needles.visible = rocks.visible = !far
+    farGround.visible = farTrees.visible = farRocks.visible = far
+    blades.visible = !far && !lite
+    wind.value = time
+    return far
+  }
+  lod(0, 0, false)
+  return {
+    group,
+    height: surface,
+    trees: trunks.count,
+    rocks: rocks.count,
+    barriers,
+    lod,
+    vertices: p.array as Float32Array,
+    indices: new Uint32Array(land.index!.array),
+  }
 }
 export function dispose(root: T.Object3D) {
   const textures = new Set<T.Texture>()

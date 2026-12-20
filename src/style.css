@@ -507,3 +507,26 @@ label select {
     letter-spacing: 0;
   }
 }
+#perf {
+  top: 60px;
+  right: 14px;
+  font: 11px monospace;
+  letter-spacing: 0;
+  background: #071523d9;
+  padding: 8px 10px;
+  border-radius: 6px;
+  color: #99ffe6;
+  max-width: 96%;
+}
+#drop {
+  width: 100%;
+  margin-bottom: 8px;
+  color: #ffc394;
+}
+@media (max-width: 420px) {
+  #perf {
+    top: 50px;
+    right: 7px;
+    font-size: 10px;
+  }
+}

@@ -6,7 +6,7 @@
   <link rel="stylesheet" href="./src/style.css" />
   <header>
     <strong>◈ STARK <span>ENGINE</span></strong
-    ><small>MARK III　/　STUDIO</small
+    ><small>MARK IV　/　STUDIO</small
     ><button id="world" disabled>◈ WORLD</button
     ><output id="stats">起動中</output>
   </header>
@@ -88,10 +88,11 @@
   </main>
   <div id="worldUI" hidden>
     <div id="worldBar">
-      <button id="back">‹ 編集へ</button><b>MARK III　/　WORLD</b
-      ><button id="lite" aria-pressed="false">軽量 OFF</button
+      <button id="back">‹ 編集へ</button><b>MARK IV　/　WORLD</b
+      ><button id="lite" aria-pressed="false">自動・高</button
       ><output id="survey"></output>
     </div>
+    <output id="perf">計測中…</output>
     <div id="pad">
       <button data-move="KeyW" aria-label="前進">▲</button>
       <button data-move="KeyA" aria-label="左">◀</button>
@@ -113,6 +114,7 @@
       />
       <details open id="options">
         <summary>地形とモデル</summary>
+        <button id="drop">斜面に球を落とす</button>
         <div class="row">
           <label for="seed">シード</label
           ><input id="seed" type="number" min="0" max="999999" /><button

@@ -1,3 +1,5 @@
+import { Evolve, Trail, type Barrier } from './evolve'
+import { Probe } from './probe'
 import * as T from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { buildIsland, dispose, seaLevel, type IslandConfig } from './island'
@@ -32,11 +34,44 @@ export function createWorld(
     tilt = 0,
     seconds = 0,
     last = 0
-  let lite = false
+  const evolve = new Evolve()
+  let adaptive = true
+  const perf = el('perf')
+  const label = ['高', '中', '軽量']
+  const qualityLabel = () => {
+    button('lite').textContent = adaptive
+      ? '自動・' + label[evolve.level]
+      : label[evolve.level]
+    button('lite').setAttribute('aria-pressed', String(!adaptive))
+  }
   button('lite').onclick = () => {
-    lite = !lite
-    button('lite').setAttribute('aria-pressed', String(lite))
-    button('lite').textContent = lite ? '軽量 ON' : '軽量 OFF'
+    if (adaptive) {
+      adaptive = false
+      evolve.level = 2
+    } else if (evolve.level === 2) evolve.level = 0
+    else adaptive = true
+    evolve.reset()
+    qualityLabel()
+  }
+  const marker = new T.Mesh(
+    new T.SphereGeometry(0.65, 18, 14),
+    new T.MeshStandardMaterial({ color: 0xff5020, emissive: 0xb72e00 }),
+  )
+  marker.visible = false
+  marker.castShadow = true
+  scene.add(marker)
+  let probe: Probe | undefined
+  function clearProbe() {
+    probe?.dispose()
+    probe = undefined
+    marker.visible = false
+  }
+  button('drop').onclick = () => {
+    const x = -13,
+      z = -14
+    if (!probe) probe = new Probe(island, x, z)
+    else probe.drop(island.height(x, z) + 6, x, z)
+    marker.visible = true
   }
   const keys = new Set<string>()
   const clear = () => {
@@ -47,9 +82,21 @@ export function createWorld(
   let model: T.Group | undefined
   const previews = new T.Group()
   scene.add(previews)
+  let trail: Trail
+  function trails() {
+    const obstacles: Barrier[] = [...island.barriers]
+    for (const object of previews.children) {
+      const { x, y, z } = object.position
+      const r = object.scale.x
+      obstacles.push({ x, z, r, bottom: y - r, top: y + r, kind: 'object' })
+    }
+    trail = new Trail(island.height, seaLevel + 0.12, obstacles)
+  }
   function regenerate() {
+    clearProbe()
     const id = settings.seed + ':' + settings.relief
     if (id === generated) {
+      trails()
       overview()
       return
     }
@@ -59,6 +106,7 @@ export function createWorld(
     dispose(island.group)
     island = next
     scene.add(island.group)
+    trails()
     overview()
   }
   function overview() {
@@ -80,7 +128,8 @@ export function createWorld(
     orbit.enabled = false
     angle = 0
     tilt = -0.08
-    camera.position.set(0, 1.65, 7)
+    const start = trail.spawn()
+    camera.position.set(start.x, 1.65, start.z)
     camera.fov = 70
     el('worldUI').classList.add('walking')
     button('walk').textContent = '上空へ'
@@ -156,12 +205,13 @@ export function createWorld(
     const right = Number(keys.has('KeyD')) - Number(keys.has('KeyA'))
     const step = (dt * 5) / Math.max(1, Math.hypot(forward, right))
     const pos = camera.position
-    const x =
-      pos.x + step * (right * Math.cos(angle) - forward * Math.sin(angle))
-    const z =
-      pos.z + step * (-right * Math.sin(angle) - forward * Math.cos(angle))
-    const h = island.height(x, z)
-    if (h > seaLevel + 0.12) pos.set(x, h + 1.65, z)
+    const next = trail.move(
+      pos.x,
+      pos.z,
+      step * (right * Math.cos(angle) - forward * Math.sin(angle)),
+      step * (-right * Math.sin(angle) - forward * Math.cos(angle)),
+    )
+    pos.set(next.x, next.h + 1.65, next.z)
     camera.rotation.set(tilt, angle, 0, 'YXZ')
   }
   function removeModel() {
@@ -202,6 +252,10 @@ export function createWorld(
   return {
     open(objects: Iterable<T.Mesh>) {
       active = true
+      evolve.reset()
+      qualityLabel()
+      perf.textContent = '計測中…'
+      renderer.info.autoReset = false
       last = performance.now()
       ;(el('options') as HTMLDetailsElement).open = window.innerWidth > 740
       document.body.classList.add('world')
@@ -224,6 +278,9 @@ export function createWorld(
     close() {
       active = walking = orbit.enabled = false
       clear()
+      clearProbe()
+      renderer.info.autoReset = true
+      renderer.info.reset()
       if (auto) button('cycle').click()
       previews.clear()
       el('worldUI').hidden = true
@@ -234,6 +291,7 @@ export function createWorld(
     render() {
       const now = performance.now(),
         dt = Math.min(0.1, (now - last) / 1000)
+      const measurement = evolve.sample(now - last, adaptive)
       seconds += dt
       last = now
       if (auto) settings.hour = (settings.hour + dt * 0.2) % 24
@@ -251,14 +309,40 @@ export function createWorld(
           98,
         )
       camera.updateProjectionMatrix()
-      const ratio = lite ? 0.65 : Math.min(devicePixelRatio, 1.6)
+      const lite = evolve.level === 2
+      const ratio = lite
+        ? 0.65
+        : evolve.level === 1
+          ? 0.9
+          : Math.min(devicePixelRatio, 1.6)
+      const far = island.lod(
+        walking ? 0 : camera.position.distanceTo(orbit.target),
+        seconds,
+        lite,
+      )
+      if (probe) marker.position.copy(probe.advance(dt))
       if (renderer.getPixelRatio() !== ratio) renderer.setPixelRatio(ratio)
-      updateSky(settings.hour, seconds, lite)
+      updateSky(settings.hour, seconds, evolve.level !== 0)
       const p = camera.position
       el('survey').textContent = walking
         ? 'X ' + p.x.toFixed(1) + '   Z ' + p.z.toFixed(1)
         : '樹木 ' + island.trees + '　岩 ' + island.rocks
+      renderer.info.reset()
       renderer.render(scene, camera)
+      if (measurement) {
+        qualityLabel()
+        const { calls, triangles } = renderer.info.render
+        perf.textContent =
+          measurement.fps.toFixed(1) +
+          ' FPS · ' +
+          measurement.ms.toFixed(1) +
+          ' ms · ' +
+          calls +
+          ' calls · ' +
+          (triangles / 1000).toFixed(1) +
+          'k △ · ' +
+          (far ? '遠景' : '近景')
+      }
     },
   }
 }
