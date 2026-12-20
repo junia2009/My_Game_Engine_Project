@@ -1,3 +1,4 @@
+import type { Game } from './game/rules'
 import type { IslandConfig } from './island'
 import type { Item } from './simulation'
 
@@ -69,6 +70,7 @@ type Snapshot = {
   items: Item[]
   gravity: number
   index: number
+  game?: Game
   world?: IslandConfig
 }
 export class History {
@@ -88,6 +90,7 @@ export class History {
     if (
       last &&
       last.gravity === state.gravity &&
+      JSON.stringify(last.game) === JSON.stringify(state.game) &&
       JSON.stringify(last.world) === JSON.stringify(state.world) &&
       JSON.stringify(last.items) === JSON.stringify(state.items)
     )

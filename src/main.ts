@@ -1,3 +1,4 @@
+import { demo, type Game } from './game/rules'
 import { defaults, type IslandConfig } from './island'
 import { History, transform, below, unlink, type Pose } from './editor'
 import type { Tool } from './viewport'
@@ -55,6 +56,33 @@ async function boot() {
     gravity.dispatchEvent(new Event('input'))
   }
   const settings = { ...defaults }
+  const game = structuredClone(demo)
+  let creating = false
+  let showCreator: (() => void) | undefined
+  button('creatorBtn').onclick = async () => {
+    if (sim || exploring || creating || loading) return
+    creating = true
+    try {
+      if (!showCreator) {
+        const { createEditor } = await import('./game/creator')
+        showCreator = createEditor(game, () => {
+          creating = false
+          commit()
+          refresh()
+          notice('ゲーム設定を反映しました。保存は手動です')
+        })
+      }
+      if (sim || exploring) {
+        creating = false
+        return
+      }
+      showCreator()
+    } catch (error) {
+      creating = false
+      notice('CREATEを開けませんでした')
+      console.error(error)
+    }
+  }
   let world: ReturnType<typeof import('./world').createWorld> | undefined
   let exploring = false,
     loading = false
@@ -66,7 +94,7 @@ async function boot() {
     refresh()
   }
   button('world').onclick = async () => {
-    if (sim || loading) return
+    if (sim || loading || creating) return
     loading = true
     button('world').disabled = true
     try {
@@ -90,7 +118,8 @@ async function boot() {
       button('world').disabled = !!sim
     }
   }
-  const serialize = () => encodeScene(items, gravity.valueAsNumber, settings)
+  const serialize = () =>
+    encodeScene(items, gravity.valueAsNumber, settings, game)
   function syncFields() {
     if (!selected) return
     for (const k of ['x', 'y', 'z', 'yaw', 'radius', 'bounce'] as const) {
@@ -116,6 +145,7 @@ async function boot() {
       gravity: gravity.valueAsNumber,
       index: idx(),
       world: settings,
+      game,
     })
     buttons()
   }
@@ -123,8 +153,10 @@ async function boot() {
     items: Item[]
     gravity: number
     index?: number
+    game?: Game
     world?: IslandConfig
   }) {
+    Object.assign(game, structuredClone(data.game ?? demo))
     Object.assign(settings, data.world ?? defaults)
     items.forEach((item) => view.remove(item))
     items.splice(0, items.length, ...data.items)
@@ -148,6 +180,7 @@ async function boot() {
   }
   window.addEventListener('keydown', (e) => {
     if (
+      creating ||
       exploring ||
       sim ||
       !(e.ctrlKey || e.metaKey) ||
@@ -236,6 +269,7 @@ async function boot() {
   }
 
   function refresh() {
+    button('creatorBtn').disabled = !!sim
     button('world').disabled = !!sim || loading
     for (const id of ['save', 'load', 'import', 'export'])
       button(id).disabled = !!sim
@@ -403,6 +437,12 @@ async function boot() {
     sample = last,
     frames = 0
   function frame(now: number) {
+    if (creating) {
+      sample = last = now
+      frames = 0
+      requestAnimationFrame(frame)
+      return
+    }
     if (exploring && world) {
       world.render()
       sample = last = now

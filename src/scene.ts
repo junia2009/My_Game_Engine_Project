@@ -1,3 +1,4 @@
+import { decodeGame, type Game } from './game/rules'
 import type { IslandConfig } from './island'
 import type { Item } from './simulation'
 
@@ -85,6 +86,7 @@ export function parseScene(raw: string) {
         }
   return {
     ...(world ? { world } : {}),
+    ...(data.game === undefined ? {} : { game: decodeGame(data.game) }),
     gravity: numberIn(data.gravity, 0, 25, 0.01),
     items,
   }
@@ -94,11 +96,13 @@ export function encodeScene(
   items: Item[],
   gravity: number,
   world?: IslandConfig,
+  game?: Game,
 ) {
   return JSON.stringify(
     {
       format: 'stark',
       version: 2,
+      game,
       gravity,
       items,
       world: world && { ...world, hour: Math.floor(world.hour * 1e6) / 1e6 },

@@ -530,3 +530,25 @@ label select {
     font-size: 10px;
   }
 }
+
+#creatorBtn {
+  color: #91ffdd;
+  border-color: #32856d;
+}
+@media (max-width: 930px) {
+  header small {
+    display: none;
+  }
+}
+@media (max-width: 680px) {
+  #stats {
+    display: none;
+  }
+  #world {
+    margin-left: auto;
+  }
+  #creatorBtn {
+    font-size: 11px;
+    padding: 7px 5px;
+  }
+}
