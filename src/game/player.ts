@@ -177,8 +177,12 @@ function hud() {
     '◆ ' + (match.total - match.crystals.size) + ' / ' + match.total
   el('hp').textContent = 'HP ' + match.hp
   el('time').textContent = Math.ceil(match.time / 1000) + ' s'
-  el('state').textContent =
-    match.freeze > 0 ? '敵停止中' : match.shield > 0 ? '無敵時間' : ''
+  el('state').textContent = [
+    match.progress,
+    match.freeze > 0 ? '敵停止中' : match.shield > 0 ? '無敵時間' : '',
+  ]
+    .filter(Boolean)
+    .join(' ')
 }
 function cover(title: string, hint: string, label: string) {
   held = 0

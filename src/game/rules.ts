@@ -3,6 +3,7 @@ export const events = {
   hit: '敵に接触',
   clock: '残り10秒',
   step: '10歩進んだ',
+  twenty: '20歩目に到達',
 }
 export const checks = {
   always: '常に成立',
@@ -17,6 +18,7 @@ export const actions = {
   bonus: '300点加算',
   damage: 'HP −1',
   heal: 'HP ＋1',
+  level: 'レベルと最大HP ＋1、HP ＋1',
   time: '時間 ＋5秒',
   freeze: '敵を3秒停止',
   win: 'クリア',
@@ -154,12 +156,28 @@ export class Match {
   total = 0
   hp: number
   time: number
+  level = 1
+  get maxHP() {
+    return this.game.hp + this.level - 1
+  }
+  get progress() {
+    const parts = []
+    if (
+      this.game.rules.some(
+        (r) => r.yes === 'level' || (r.when !== 'always' && r.no === 'level'),
+      )
+    )
+      parts.push('Lv.' + this.level)
+    if (this.game.rules.some((r) => r.on === 'twenty'))
+      parts.push(this.steps + ' / 20歩')
+    return parts.join(' ')
+  }
   score = 0
   steps = 0
   shield = 0
   freeze = 0
   result: 'playing' | 'win' | 'lose' = 'playing'
-  private clockFired = false
+  clockFired = false
   private turn = 0
   constructor(readonly game: Game) {
     this.pos = game.map.indexOf('P')
@@ -192,7 +210,11 @@ export class Match {
           this.hp--
           break
         case 'heal':
-          this.hp = Math.min(this.game.hp, this.hp + 1)
+          this.hp = Math.min(this.maxHP, this.hp + 1)
+          break
+        case 'level':
+          this.level++
+          this.hp++
           break
         case 'time':
           this.time += 5000
@@ -215,6 +237,7 @@ export class Match {
   }
   stride() {
     if (++this.steps % 10 === 0) this.fire('step')
+    if (this.steps === 20) this.fire('twenty')
   }
   hit() {
     if (this.shield <= 0) {

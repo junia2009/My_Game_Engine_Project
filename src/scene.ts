@@ -1,3 +1,4 @@
+import { readPlaces } from './game/adventure'
 import { decodeGame, type Game } from './game/rules'
 import type { IslandConfig } from './island'
 import type { Item } from './simulation'
@@ -85,6 +86,8 @@ export function parseScene(raw: string) {
           relief: numberIn(data.world.relief, 0, 18, 1),
         }
   if (world) {
+    if (data.world.places !== undefined)
+      world.places = readPlaces(data.world.places)
     const { actors, strokes } = data.world
     if (actors !== undefined) {
       if (!Array.isArray(actors) || actors.length > 100) throw Error()

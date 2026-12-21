@@ -86,11 +86,14 @@ test('parent selection, child movement, finish, delete, restore', async ({
   await expect(id('finish')).toBeDisabled()
 })
 
+// The gizmo coordinates below are calibrated for the full editing viewport.
 test('move the sphere with the actual Y handle and undo a gesture', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 1280, height: 800 })
   await page.goto('/')
+  await page.click('#skipGuide')
+  await expect(page.locator('#welcome')).toBeHidden()
   await page.waitForSelector('#y')
   await page.click('[data-tool=translate]')
   await page.evaluate(
@@ -117,6 +120,8 @@ for (const [mode, field, x, y, dx, dy] of [
   test('drag ' + mode + ' handle', async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 800 })
     await page.goto('/')
+    await page.click('#skipGuide')
+    await expect(page.locator('#welcome')).toBeHidden()
     const input = page.locator('#' + field)
     const before = await input.inputValue()
     await page.click('[data-tool=' + mode + ']')

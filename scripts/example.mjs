@@ -13,6 +13,11 @@ await build({
     },
   },
 })
-const { default: html, isle } = await import('../src/generated/example.mjs')
+const {
+  default: html,
+  isle,
+  town,
+} = await import('../src/generated/example.mjs')
 await writeFile('dist/lumen.html', html)
 await writeFile('dist/isle.html', isle)
+await writeFile('dist/village.html', town)

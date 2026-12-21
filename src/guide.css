@@ -1,0 +1,136 @@
+#welcome:not([hidden]),
+#coach {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  background: linear-gradient(110deg, #0a2236, #103439 55%, #0a2035);
+  border-bottom: 1px solid #295564;
+  min-height: 58px;
+  padding: 6px 12px;
+}
+#welcome a,
+#manual a {
+  color: #96ecff;
+  text-underline-offset: 4px;
+}
+#tryCreate,
+#learn {
+  background: #84f8dc;
+  color: #04232e;
+  font-weight: 700;
+}
+#help,
+#skipGuide,
+#coach button {
+  white-space: nowrap;
+  color: #a9efff;
+}
+#manual {
+  width: min(480px, 94vw);
+  max-height: 88dvh;
+  color: #e3f7ff;
+  background: linear-gradient(155deg, #10304a, #091624 55%);
+  border: 1px solid #356280;
+  border-radius: 18px;
+  padding: 24px;
+  overscroll-behavior: contain;
+}
+#manual::backdrop {
+  background: #010811ba;
+}
+#closeHelp {
+  float: right;
+  font-size: 18px;
+}
+#manual h1 {
+  font-size: 21px;
+  margin: 14px 0;
+}
+#manual h2 {
+  margin: 20px 0 6px;
+  font: 600 14px system-ui;
+}
+#manual p {
+  font-size: 14px;
+  color: #bfcede;
+  margin: 7px 0 12px;
+}
+#support:empty {
+  display: none;
+}
+#coach b {
+  white-space: nowrap;
+}
+#coach span {
+  max-width: 590px;
+  line-height: 1.5;
+}
+.nextAction {
+  outline: 2px solid #ffdb71 !important;
+  outline-offset: 1px;
+  box-shadow: 0 0 12px #ffdc7755;
+}
+#creator:has(#coach) .workspace section:first-child {
+  top: 135px;
+}
+body:not(.world):has(> #welcome:not([hidden]), > #coach) main {
+  height: calc(100dvh - 114px);
+}
+.world #welcome,
+.world #coach {
+  display: none !important;
+}
+@media (max-width: 1030px) {
+  header {
+    gap: 8px;
+  }
+  header small {
+    display: none;
+  }
+}
+@media (max-width: 740px) {
+  #welcome:not([hidden]),
+  #coach {
+    gap: 7px;
+    padding: 6px;
+    font-size: 12px;
+  }
+  #help,
+  #skipGuide,
+  #tryCreate {
+    padding: 8px 6px;
+    font-size: 12px;
+  }
+  header strong span {
+    display: none;
+  }
+  body:not(.world):has(> #welcome:not([hidden]), > #coach) main {
+    height: calc(100dvh - 112px);
+  }
+}
+@media (max-width: 365px) {
+  #welcome b {
+    display: none;
+  }
+  header strong {
+    font-size: 10px;
+  }
+  #world {
+    padding: 7px 4px;
+  }
+}
+#fromGenre,
+#learn {
+  width: 100%;
+  margin-bottom: 7px;
+}
+#fromGenre {
+  border-color: #72cde8;
+  color: #80e9ff;
+}
+@media (max-width: 440px) {
+  #welcome b {
+    display: none;
+  }
+}

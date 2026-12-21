@@ -1,3 +1,4 @@
+import type { Guide } from '../guide'
 import {
   actions,
   checks,
@@ -11,7 +12,7 @@ import {
 import { gameHTML } from './export'
 import './creator.css'
 
-export function createEditor(game: Game, done: () => void) {
+export function createEditor(game: Game, done: () => void, coach: Guide) {
   const dialog = document.createElement('dialog')
   dialog.id = 'creator'
   dialog.innerHTML = `
@@ -112,6 +113,7 @@ export function createEditor(game: Game, done: () => void) {
         game.map = a.join('')
         board()
         report()
+        if (brush === 'C' && !key('preview').disabled) coach.placed(i, game.map)
       }
       get('board').append(b)
     })
@@ -235,6 +237,7 @@ export function createEditor(game: Game, done: () => void) {
     frame.srcdoc = gameHTML(game)
   }
   const finish = () => {
+    if (!get('tester').hidden) coach.tested()
     frame.removeAttribute('srcdoc')
     get('tester').hidden = true
   }

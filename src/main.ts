@@ -1,3 +1,5 @@
+import { scenePreview } from './game/fromScene'
+import { guide } from './guide'
 import { demo, type Game } from './game/rules'
 import { defaults, type IslandConfig } from './island'
 import { History, transform, below, unlink, type Pose } from './editor'
@@ -12,6 +14,7 @@ const input = (id: string) => el(id) as HTMLInputElement
 const button = (id: string) => el(id) as HTMLButtonElement
 const names = { ball: '球', box: '箱', drum: '円柱' }
 
+const coach = guide()
 async function boot() {
   await R.init()
   const items: Item[] = []
@@ -59,26 +62,58 @@ async function boot() {
   const game = structuredClone(demo)
   let creating = false
   let showCreator: (() => void) | undefined
-  button('creatorBtn').onclick = async () => {
+  button('creatorBtn').onclick = () => openCreator()
+  button('makeGame').onclick = () => {
+    if (sim || exploring || creating || loading) return
+    scenePreview(items, game, !!settings.actors, (map) =>
+      openCreator(undefined, map),
+    )
+  }
+  coach.connect((project) => openCreator(project))
+  async function openCreator(
+    project?: ReturnType<typeof import('./game/starters').generate>,
+    map?: string,
+  ) {
     if (sim || exploring || creating || loading) return
     creating = true
     try {
       if (!showCreator) {
         const { createEditor } = await import('./game/creator')
-        showCreator = createEditor(game, () => {
-          creating = false
-          commit()
-          refresh()
-          notice('ゲーム設定を反映しました。保存は手動です')
-        })
+        showCreator = createEditor(
+          game,
+          () => {
+            creating = false
+            commit()
+            refresh()
+            notice('ゲーム設定を反映しました。保存は手動です')
+            coach.closed()
+          },
+          coach,
+        )
       }
       if (sim || exploring) {
         creating = false
         return
       }
+      if (project) {
+        commit()
+        Object.assign(game, project.game)
+        delete settings.actors
+        delete settings.places
+        delete settings.strokes
+        Object.assign(settings, project.world)
+        commit()
+      }
+      if (map) {
+        commit()
+        game.map = map
+        commit()
+      }
       showCreator()
+      coach.opened()
     } catch (error) {
       creating = false
+      coach.end()
       notice('CREATEを開けませんでした')
       console.error(error)
     }
@@ -159,6 +194,7 @@ async function boot() {
   }) {
     Object.assign(game, structuredClone(data.game ?? demo))
     delete settings.actors
+    delete settings.places
     delete settings.strokes
     Object.assign(settings, structuredClone(data.world ?? defaults))
     items.forEach((item) => view.remove(item))
@@ -183,6 +219,7 @@ async function boot() {
   }
   window.addEventListener('keydown', (e) => {
     if (
+      document.querySelector('dialog[open]') ||
       creating ||
       exploring ||
       sim ||
@@ -228,6 +265,7 @@ async function boot() {
         return
       localStorage.setItem(storageKey, serialize())
       notice('このブラウザに保存しました')
+      coach.saved()
     } catch {
       notice('保存できません。書出をお試しください')
     }
@@ -247,6 +285,7 @@ async function boot() {
       new Blob([serialize()], { type: 'application/json' }),
     )
     a.download = 'Foundry.stark'
+    coach.end()
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 30000)
   }
@@ -272,6 +311,8 @@ async function boot() {
   }
 
   function refresh() {
+    button('makeGame').hidden = !!sim
+    button('makeGame').disabled = !!sim
     button('creatorBtn').disabled = !!sim
     button('world').disabled = !!sim || loading
     for (const id of ['save', 'load', 'import', 'export'])
@@ -500,5 +541,6 @@ boot().catch((error) => {
   el('mode').textContent =
     '起動失敗。WebGL 2 対応環境で再読み込みしてください。'
   el('stats').textContent = 'OFFLINE'
+  coach.failed()
   console.error(error)
 })
