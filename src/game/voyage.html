@@ -151,6 +151,20 @@
           overflow: auto;
         }
       }
+      #jump,
+      #view {
+        position: fixed;
+        right: 5%;
+        bottom: 5%;
+        min-height: 48px;
+      }
+      #view {
+        bottom: calc(5% + 58px);
+      }
+      #jump {
+        color: #0b2431;
+        background: #7eeed9;
+      }
     </style>
   </head>
   <body>
@@ -163,12 +177,15 @@
       <button data-key="w">▲</button><button data-key="a">◀</button
       ><button data-key="s">▼</button><button data-key="d">▶</button>
     </div>
+    <button id="jump">ジャンプ</button><button id="view">近くへ</button>
     <div id="modal">
       <section>
         <small>GENESIS　/　ISLAND</small>
         <h1></h1>
         <p id="mission"></p>
-        <p>移動は方向ボタン・WASD・矢印キー<br />黄色は結晶、赤は追跡機</p>
+        <p>
+          移動は方向ボタン・WASD・矢印キー<br />黄色は結晶。敵は巡回中は橙、追跡中は赤。<br />スペースキーか「ジャンプ」で接触を避けよう。
+        </p>
         <button id="start">スタート</button>
       </section>
     </div>

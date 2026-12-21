@@ -96,6 +96,20 @@ export class Flight {
   gems: Placement[]
   trail: Trail
   distance = 0
+  travel = 0
+  altitude = 0
+  private vertical = 0
+  private home: Placement[]
+  private patrol = 0
+  chasing: boolean[]
+  jump() {
+    if (
+      this.state.result === 'playing' &&
+      this.altitude === 0 &&
+      this.vertical === 0
+    )
+      this.vertical = 8
+  }
   constructor(
     public land: Terrain,
     actors: Placement[],
@@ -104,6 +118,8 @@ export class Flight {
     this.player = { ...actors.find((a) => a.kind === 'P')! }
     this.bots = actors.filter((a) => a.kind === 'E').map((a) => ({ ...a }))
     this.gems = actors.filter((a) => a.kind === 'C')
+    this.home = this.bots.map((b) => ({ ...b }))
+    this.chasing = this.bots.map(() => false)
     this.trail = course(land, actors)
     this.state = new Match(game)
     this.state.crystals = new Set(this.gems.map((_, i) => i))
@@ -117,7 +133,14 @@ export class Flight {
     if (s.result !== 'playing') return
     const step = (dt * 5.8) / Math.max(1, Math.hypot(dx, dz))
     const next = this.trail.move(p.x, p.z, dx * step, dz * step)
-    this.distance += Math.hypot(next.x - p.x, next.z - p.z)
+    const stride = Math.hypot(next.x - p.x, next.z - p.z)
+    this.distance += stride
+    this.travel += stride
+    if (this.vertical || this.altitude) {
+      this.vertical -= 21 * dt
+      this.altitude = Math.max(0, this.altitude + this.vertical * dt)
+      if (!this.altitude) this.vertical = 0
+    }
     p.x = next.x
     p.z = next.z
     while (this.distance >= 1.5) {
@@ -127,14 +150,26 @@ export class Flight {
     this.gems.forEach((g, i) => {
       if (Math.hypot(g.x - p.x, g.z - p.z) < 0.78) s.collect(i)
     })
-    for (const b of this.bots) {
+    if (!s.freeze) this.patrol += dt
+    this.bots.forEach((b, i) => {
       const d = Math.hypot(p.x - b.x, p.z - b.z)
+      this.chasing[i] = d < (this.chasing[i] ? 13 : 8)
+      const home = this.home[i]
+      const angle = this.patrol * 0.65 + i
+      const x = this.chasing[i] ? p.x : home.x + Math.cos(angle) * 1.8
+      const z = this.chasing[i] ? p.z : home.z + Math.sin(angle) * 1.8
       const t = s.freeze
         ? 0
-        : Math.min(1, (dt * 1450) / s.game.speed / Math.max(0.001, d))
-      b.x += (p.x - b.x) * t
-      b.z += (p.z - b.z) * t
-      if (d * (1 - t) < 0.82) s.hit()
-    }
+        : Math.min(
+            1,
+            (dt * 1450) /
+              s.game.speed /
+              Math.max(0.001, Math.hypot(x - b.x, z - b.z)),
+          )
+      b.x += (x - b.x) * t
+      b.z += (z - b.z) * t
+      if (this.altitude < 0.88 && Math.hypot(p.x - b.x, p.z - b.z) < 0.82)
+        s.hit()
+    })
   }
 }

@@ -1,3 +1,4 @@
+import { explorer, climate } from './life'
 import * as T from 'three'
 import { buildIsland, type IslandConfig, type Placement } from '../island'
 import { skyAndSea } from '../sky'
@@ -14,16 +15,25 @@ const title = document.querySelector('h1')!
 document.title = title.textContent = game.title
 el('mission').textContent = game.brief
 const canvas = document.querySelector('canvas')!
-const renderer = new T.WebGLRenderer({ canvas, antialias: true })
+const context = canvas.getContext('webgl2', { antialias: true })
+if (!context) {
+  el('mission').textContent =
+    'WebGL 2 が必要です。対応ブラウザで開き直してください。'
+  el('start').hidden = true
+  throw new Error('WebGL 2 unavailable')
+}
+const renderer = new T.WebGLRenderer({ canvas, context })
 const scene = new T.Scene(),
   camera = new T.PerspectiveCamera(55, 1, 0.08, 600)
 const sky = skyAndSea(scene)
 const land = buildIsland(world)
 scene.add(land.group)
 let flight = new Flight(land, world.actors, game)
+const robot = explorer()
+const rain = climate(scene)
 const icons = new Map<T.Group, HTMLElement>()
 function add(a: Placement) {
-  const m = token(a.kind)
+  const m = a.kind === 'P' ? robot.body : token(a.kind)
   scene.add(m)
   m.position.set(a.x, land.height(a.x, a.z), a.z)
   if (a.kind !== '#') {
@@ -73,6 +83,14 @@ function stop() {
   start.textContent = '再開'
 }
 el('pause').onclick = stop
+el('jump').onclick = () => {
+  if (playing) flight.jump()
+}
+let closeView = false
+el('view').onclick = () => {
+  closeView = !closeView
+  el('view').textContent = closeView ? '俯瞰へ' : '近くへ'
+}
 window.addEventListener('blur', stop)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) stop()
@@ -80,6 +98,11 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') stop()
   if (!playing) return
+  if (e.code === 'Space') {
+    e.preventDefault()
+    if (!e.repeat) flight.jump()
+    return
+  }
   const key = directions[e.key] ?? e.key.toLowerCase()
   if (['w', 'a', 's', 'd'].includes(key)) {
     keys.add(key)
@@ -108,6 +131,7 @@ function frame(now: number) {
   const dt = Math.min(0.2, Math.max(0, (now - last) / 1000))
   last = now
   const s = flight.state
+  const before = flight.travel
   if (playing) {
     age += dt
     const dx = Number(keys.has('d')) - Number(keys.has('a')),
@@ -126,12 +150,15 @@ function frame(now: number) {
   }
   const p = flight.player,
     h = land.height(p.x, p.z)
-  hero.position.set(p.x, h + 0.07 * Math.sin(age * 5), p.z)
+  hero.position.set(p.x, h + flight.altitude, p.z)
+  robot.pose(age, flight.travel, flight.travel > before, flight.altitude > 0)
+  rain(age, p.x, h, p.z)
   hero.visible = s.shield <= 0 || Math.sin(30 * age) > -0.3
   bots.forEach((m, i) => {
     const b = flight.bots[i]
     m.position.set(b.x, land.height(b.x, b.z) + 0.65, b.z)
     m.rotation.y = Math.atan2(p.x - b.x, p.z - b.z)
+    icons.get(m)!.style.background = flight.chasing[i] ? '#ff435d' : '#ffad60'
   })
   gems.forEach((m, i) => {
     m.visible = s.crystals.has(i)
@@ -154,11 +181,15 @@ function frame(now: number) {
     Math.ceil(s.time / 1000) +
     's' +
     (s.freeze ? ' ❄' : '')
-  const zoom = camera.aspect < 0.85 ? 1.35 : 1
-  camera.position.set(p.x, h + 10 * zoom, p.z + 7.4 * zoom)
+  const zoom = (camera.aspect < 0.85 ? 1.35 : 1) * (closeView ? 0.61 : 1)
+  camera.position.set(
+    p.x,
+    h + (closeView ? 7 : 10) * zoom + flight.altitude * 0.4,
+    p.z + 7.4 * zoom,
+  )
   camera.lookAt(p.x, h, p.z - 1.15)
   land.lod(0, age, true)
-  sky(world.hour, age, true)
+  sky((world.hour + age * 0.22) % 24, age, true)
   renderer.render(scene, camera)
   requestAnimationFrame(frame)
 }

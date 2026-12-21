@@ -1,3 +1,4 @@
+import { guide } from './guide'
 import { demo, type Game } from './game/rules'
 import { defaults, type IslandConfig } from './island'
 import { History, transform, below, unlink, type Pose } from './editor'
@@ -12,6 +13,7 @@ const input = (id: string) => el(id) as HTMLInputElement
 const button = (id: string) => el(id) as HTMLButtonElement
 const names = { ball: '球', box: '箱', drum: '円柱' }
 
+const coach = guide()
 async function boot() {
   await R.init()
   const items: Item[] = []
@@ -65,20 +67,27 @@ async function boot() {
     try {
       if (!showCreator) {
         const { createEditor } = await import('./game/creator')
-        showCreator = createEditor(game, () => {
-          creating = false
-          commit()
-          refresh()
-          notice('ゲーム設定を反映しました。保存は手動です')
-        })
+        showCreator = createEditor(
+          game,
+          () => {
+            creating = false
+            commit()
+            refresh()
+            notice('ゲーム設定を反映しました。保存は手動です')
+            coach.closed()
+          },
+          coach,
+        )
       }
       if (sim || exploring) {
         creating = false
         return
       }
       showCreator()
+      coach.opened()
     } catch (error) {
       creating = false
+      coach.end()
       notice('CREATEを開けませんでした')
       console.error(error)
     }
@@ -228,6 +237,7 @@ async function boot() {
         return
       localStorage.setItem(storageKey, serialize())
       notice('このブラウザに保存しました')
+      coach.saved()
     } catch {
       notice('保存できません。書出をお試しください')
     }
@@ -247,6 +257,7 @@ async function boot() {
       new Blob([serialize()], { type: 'application/json' }),
     )
     a.download = 'Foundry.stark'
+    coach.end()
     a.click()
     setTimeout(() => URL.revokeObjectURL(a.href), 30000)
   }
@@ -500,5 +511,6 @@ boot().catch((error) => {
   el('mode').textContent =
     '起動失敗。WebGL 2 対応環境で再読み込みしてください。'
   el('stats').textContent = 'OFFLINE'
+  coach.failed()
   console.error(error)
 })
