@@ -1,9 +1,28 @@
 import { test, expect } from '@playwright/test'
-import { village, villageActors } from '../src/game/adventure'
+import { readPlaces, village, villageActors } from '../src/game/adventure'
 import { Flight, layout } from '../src/game/genesis'
 import { demo } from '../src/game/rules'
 import { checkpoint, resume } from '../src/game/checkpoint'
 const flat = { height: () => 0, barriers: [] }
+test('quest hints follow imported roles, movement and inventory', () => {
+  const places = readPlaces(JSON.parse(JSON.stringify(village)))
+  const f = new Flight(flat, villageActors, demo, places, 21)
+  const a = f.adventure
+  expect(a.objective).toContain('ミナの依頼を受ける')
+  a.talk()
+  expect(a.objective).toContain('↑ 星の実を拾う')
+  a.update(0, 0, -3)
+  expect(a.objective).toContain('ミナに星の実を届ける')
+  a.update(0, 0, 0)
+  a.talk()
+  expect(a.objective).toContain('↘ ルカの店で開店を待つ')
+  a.update(0, 2, 1)
+  const shop = a.near!
+  a.wait(shop)
+  expect(a.objective).toContain('ルカから灯火を買う')
+  a.trade(shop, 'lamp')
+  expect(a.objective).toContain('ミナに灯火を渡す')
+})
 test('merchant shift, friendship, trading and one-time village reward across saves', () => {
   const create = () => new Flight(flat, villageActors, demo, village, 21)
   let f = create()
