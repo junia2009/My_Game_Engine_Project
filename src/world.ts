@@ -1,3 +1,5 @@
+import type { Game } from './game/rules'
+import { sculpt } from './game/sculpt'
 import { Evolve, Trail, type Barrier } from './evolve'
 import { Probe } from './probe'
 import * as T from 'three'
@@ -12,6 +14,7 @@ const button = (id: string) => el(id) as HTMLButtonElement
 export function createWorld(
   renderer: T.WebGLRenderer,
   settings: IslandConfig,
+  game: Game,
   exit: () => void,
 ) {
   const canvas = renderer.domElement
@@ -25,7 +28,11 @@ export function createWorld(
   orbit.maxDistance = 115
   orbit.maxPolarAngle = 1.35
   let island = buildIsland(settings)
-  let generated = settings.seed + ':' + settings.relief
+  let generated = JSON.stringify([
+    settings.seed,
+    settings.relief,
+    settings.strokes,
+  ])
   scene.add(island.group)
   let active = false,
     walking = false,
@@ -94,7 +101,11 @@ export function createWorld(
   }
   function regenerate() {
     clearProbe()
-    const id = settings.seed + ':' + settings.relief
+    const id = JSON.stringify([
+      settings.seed,
+      settings.relief,
+      settings.strokes,
+    ])
     if (id === generated) {
       trails()
       overview()
@@ -109,6 +120,29 @@ export function createWorld(
     trails()
     overview()
   }
+  const sculptor = sculpt(
+    scene,
+    canvas,
+    game,
+    settings,
+    () => island,
+    regenerate,
+    (enabled) => {
+      clearProbe()
+      el('worldUI').hidden = enabled
+      previews.visible = !enabled
+      if (model) model.visible = !enabled
+      if (enabled) {
+        orbit.enabled = false
+        if (auto) button('cycle').click()
+      } else {
+        input('seed').value = String(settings.seed)
+        input('relief').value = el('rise').textContent = String(settings.relief)
+        overview()
+      }
+    },
+  )
+  button('gen').onclick = () => sculptor.open()
   function overview() {
     walking = false
     clear()
@@ -119,7 +153,7 @@ export function createWorld(
       camera.position.set(39, 52, 87)
     camera.fov = 55
     orbit.target.set(0, 1, 0)
-    orbit.enabled = active
+    orbit.enabled = active && !sculptor.active
     orbit.update()
   }
   button('walk').onclick = () => {
@@ -166,7 +200,8 @@ export function createWorld(
   window.addEventListener('keydown', (e) => {
     if (!active) return
     if (e.key === 'Escape') {
-      exit()
+      if (sculptor.active) sculptor.close()
+      else exit()
       return
     }
     if (!walking || e.ctrlKey || e.metaKey || e.target === input('seed')) return
@@ -240,6 +275,7 @@ export function createWorld(
       }
       removeModel()
       model = result
+      model.visible = !sculptor.active
       scene.add(model)
       el('asset').textContent = file.name + '（保存対象外）'
     } catch {
@@ -289,9 +325,18 @@ export function createWorld(
       button('world').focus()
     },
     render() {
+      if (sculptor.testing) {
+        last = performance.now()
+        return
+      }
       const now = performance.now(),
         dt = Math.min(0.1, (now - last) / 1000)
-      const measurement = evolve.sample(now - last, adaptive)
+      // Long frames reset automatic quality sampling. Keep the HUD current
+      // without feeding suspended-tab gaps into adaptive quality.
+      const ms = now - last
+      const measurement = evolve.sample(ms, adaptive)
+      const reading =
+        measurement ?? (ms > 1500 ? { ms, fps: 1000 / ms } : undefined)
       seconds += dt
       last = now
       if (auto) settings.hour = (settings.hour + dt * 0.2) % 24
@@ -316,7 +361,9 @@ export function createWorld(
           ? 0.9
           : Math.min(devicePixelRatio, 1.6)
       const far = island.lod(
-        walking ? 0 : camera.position.distanceTo(orbit.target),
+        walking || sculptor.active
+          ? 0
+          : camera.position.distanceTo(orbit.target),
         seconds,
         lite,
       )
@@ -328,15 +375,16 @@ export function createWorld(
         ? 'X ' + p.x.toFixed(1) + '   Z ' + p.z.toFixed(1)
         : '樹木 ' + island.trees + '　岩 ' + island.rocks
       renderer.info.reset()
-      renderer.render(scene, camera)
-      if (measurement) {
+      if (sculptor.active) sculptor.updateCamera()
+      renderer.render(scene, sculptor.active ? sculptor.cam : camera)
+      if (reading) {
         qualityLabel()
         const { calls, triangles } = renderer.info.render
         perf.textContent =
-          measurement.fps.toFixed(1) +
+          reading.fps.toFixed(1) +
           ' FPS · ' +
-          measurement.ms.toFixed(1) +
-          ' ms · ' +
+          reading.ms.toFixed(1) +
+          (measurement ? ' ms · ' : ' ms (単発) · ') +
           calls +
           ' calls · ' +
           (triangles / 1000).toFixed(1) +

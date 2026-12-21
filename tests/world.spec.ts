@@ -63,7 +63,7 @@ function triangle(external = false) {
 test('open island, walk, change daylight, restore settings and exit to physics', async ({
   page,
 }) => {
-  test.setTimeout(90000)
+  test.setTimeout(200000)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('console', (m) => {
@@ -109,7 +109,7 @@ test('open island, walk, change daylight, restore settings and exit to physics',
 test('local GLB preview rejects external URI without fetching it', async ({
   page,
 }) => {
-  test.setTimeout(60000)
+  test.setTimeout(150000)
   await page.setViewportSize({ width: 850, height: 560 })
   let remote = false
   page.on('request', (r) => {

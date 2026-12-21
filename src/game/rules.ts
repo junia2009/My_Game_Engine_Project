@@ -210,8 +210,14 @@ export class Match {
       if (this.hp <= 0) this.result = 'lose'
     }
   }
-  private collide() {
-    if (this.shield <= 0 && this.enemies.includes(this.pos)) {
+  collect(id: number) {
+    if (this.crystals.delete(id)) this.fire('crystal')
+  }
+  stride() {
+    if (++this.steps % 10 === 0) this.fire('step')
+  }
+  hit() {
+    if (this.shield <= 0) {
       this.shield = 1600
       this.fire('hit')
     }
@@ -225,12 +231,11 @@ export class Match {
     )
       return
     this.pos = to
-    this.steps++
-    if (this.crystals.delete(to)) this.fire('crystal')
-    if (this.steps % 10 === 0) this.fire('step')
-    this.collide()
+    this.collect(to)
+    this.stride()
+    if (this.enemies.includes(this.pos)) this.hit()
   }
-  tick(ms: number) {
+  tick(ms: number, grid = true) {
     if (this.result !== 'playing') return
     this.time = Math.max(0, this.time - ms)
     this.shield = Math.max(0, this.shield - ms)
@@ -245,6 +250,7 @@ export class Match {
     }
     this.turn += Math.max(0, ms - this.freeze)
     this.freeze = Math.max(0, this.freeze - ms)
+    if (!grid) return
     if (this.turn >= this.game.speed) {
       this.turn %= this.game.speed
       const d = distances(this.game.map, this.pos)
@@ -252,6 +258,6 @@ export class Match {
         adjacent(i).reduce((best, j) => (d[j] < d[best] ? j : best), i),
       )
     }
-    this.collide()
+    if (this.enemies.includes(this.pos)) this.hit()
   }
 }

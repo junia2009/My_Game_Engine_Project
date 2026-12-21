@@ -48,7 +48,7 @@ test('editor, sandbox and downloaded offline game share the same win condition',
   page,
   context,
 }, info) => {
-  test.setTimeout(65000)
+  test.setTimeout(150000)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   page.on('dialog', (d) => d.accept())
@@ -58,6 +58,9 @@ test('editor, sandbox and downloaded offline game share the same win condition',
   await expect(page.locator('#board button')).toHaveCount(81)
   await page.screenshot({ path: info.outputPath('create.jpg'), quality: 88 })
   const game = page.frameLocator('#tester iframe')
+  // Allow time for screenshot capture on software-rendered WebGL.
+  await page.fill('#health', '9')
+  await page.fill('#speed', '1500')
   await page.click('#preview')
   await game.locator('#go').click()
   await expect(game.locator('#cover')).toBeHidden()

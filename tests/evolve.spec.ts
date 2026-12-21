@@ -74,7 +74,7 @@ test('LOD reduces triangle count and probe collides with terrain', async () => {
 test('WORLD frame sampling and near view shader check', async ({
   page,
 }, info) => {
-  test.setTimeout(80000)
+  test.setTimeout(210000)
   const problems: string[] = []
   page.on('pageerror', (e) => problems.push(e.message))
   page.on('console', (m) => {
@@ -102,7 +102,7 @@ test('WORLD frame sampling and near view shader check', async ({
       })
       await page.click('#walk')
       await expect(page.locator('#perf')).toContainText('近景', {
-        timeout: 10000,
+        timeout: process.env.STARK_SOFTWARE_GL === '1' ? 75000 : 10000,
       })
       await page.screenshot({ path: info.outputPath('walk.jpg'), quality: 87 })
       await page.click('#walk')

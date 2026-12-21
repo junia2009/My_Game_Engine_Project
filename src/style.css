@@ -552,3 +552,12 @@ label select {
     padding: 7px 5px;
   }
 }
+#gen {
+  width: 100%;
+  margin-bottom: 7px;
+  color: #80ffe0;
+  background: #143943;
+}
+.walking #gen {
+  display: none;
+}

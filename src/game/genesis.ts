@@ -1,0 +1,140 @@
+import { Trail, type Barrier } from '../evolve'
+import {
+  seaLevel,
+  type IslandConfig,
+  type Placement,
+  type buildIsland,
+} from '../island'
+import { type Game, Match } from './rules'
+
+export function layout(game: Game) {
+  const places: Placement[] = []
+  ;[...game.map].forEach((c, i) => {
+    if (c !== '.')
+      places.push({
+        kind: c as Placement['kind'],
+        x: ((i % 9) - 4) * 1.5,
+        z: (Math.floor(i / 9) - 4) * 1.5,
+      })
+  })
+  return places
+}
+
+export function interpret(raw: string) {
+  const text = raw.normalize('NFKC')
+  const change: Partial<IslandConfig> = {}
+  const seed = text.match(/シード\s*([0-9]{1,6})(?!\d)/)
+  if (seed) change.seed = Number(seed[1])
+  const hour = text.match(/(?:^|\D)([01]?\d|2[0-3])時/)
+  if (hour) change.hour = Number(hour[1])
+  else if (/夕焼け|夕方|日没/.test(text)) change.hour = 17.5
+  else if (/朝日|早朝|朝/.test(text)) change.hour = 6.5
+  else if (/夜|星空/.test(text)) change.hour = 22
+  else if (/昼|正午/.test(text)) change.hour = 12
+  if (/平ら|平地|平坦/.test(text)) change.relief = 0
+  else if (/低い山|山を低く|なだらか/.test(text)) change.relief = 4
+  else if (/高い山|山を高く|険しい/.test(text)) change.relief = 16
+  return change
+}
+
+type Terrain = Pick<ReturnType<typeof buildIsland>, 'height' | 'barriers'>
+export function course(land: Terrain, actors: Placement[]) {
+  const blocks: Barrier[] = actors
+    .filter((a) => a.kind === '#')
+    .map(({ x, z }) => {
+      const h = land.height(x, z)
+      return { x, z, r: 0.58, bottom: h - 0.4, top: h + 1.6, kind: 'object' }
+    })
+  return new Trail(land.height, seaLevel + 0.12, [...land.barriers, ...blocks])
+}
+export function checkIsland(land: Terrain, actors: Placement[], game: Game) {
+  const player = actors.find((a) => a.kind === 'P')
+  const gems = actors.filter((a) => a.kind === 'C')
+  if (!player || !gems.length) return '自機と結晶が必要です'
+  if (
+    !game.rules.some(
+      (r) => r.yes === 'win' || (r.when !== 'always' && r.no === 'win'),
+    )
+  )
+    return 'CREATEでクリア条件を設定してください'
+  const trail = course(land, actors)
+  if (
+    actors.some(
+      (a) => a.kind !== '#' && !trail.clear(a.x, a.z, land.height(a.x, a.z)),
+    )
+  )
+    return '水中か障害物に重なる配置があります'
+  // Walk the same half-unit lattice used by the placement tool, with real slope checks.
+  const key = (x: number, z: number) => x * 512 + z * 2
+  const queue = [{ x: player.x, z: player.z }],
+    seen = new Set([key(player.x, player.z)])
+  const remaining = new Set(gems.map((g) => key(g.x, g.z)))
+  for (const { x, z } of queue) {
+    remaining.delete(key(x, z))
+    if (!remaining.size) return ''
+    for (const [dx, dz] of [
+      [0.5, 0],
+      [-0.5, 0],
+      [0, 0.5],
+      [0, -0.5],
+    ]) {
+      const id = key(x + dx, z + dz)
+      if (seen.has(id)) continue
+      const p = trail.move(x, z, dx, dz)
+      if (Math.abs(x + dx - p.x) + Math.abs(z + dz - p.z) < 0.001) {
+        seen.add(id)
+        queue.push({ x: x + dx, z: z + dz })
+      }
+    }
+  }
+  return '到達経路が見つからない結晶があります。壁や斜面を確認してください'
+}
+export class Flight {
+  state: Match
+  player: Placement
+  bots: Placement[]
+  gems: Placement[]
+  trail: Trail
+  distance = 0
+  constructor(
+    public land: Terrain,
+    actors: Placement[],
+    game: Game,
+  ) {
+    this.player = { ...actors.find((a) => a.kind === 'P')! }
+    this.bots = actors.filter((a) => a.kind === 'E').map((a) => ({ ...a }))
+    this.gems = actors.filter((a) => a.kind === 'C')
+    this.trail = course(land, actors)
+    this.state = new Match(game)
+    this.state.crystals = new Set(this.gems.map((_, i) => i))
+    this.state.total = this.gems.length
+  }
+  advance(dt: number, dx: number, dz: number) {
+    const s = this.state,
+      p = this.player
+    if (s.result !== 'playing') return
+    s.tick(dt * 1000, false)
+    if (s.result !== 'playing') return
+    const step = (dt * 5.8) / Math.max(1, Math.hypot(dx, dz))
+    const next = this.trail.move(p.x, p.z, dx * step, dz * step)
+    this.distance += Math.hypot(next.x - p.x, next.z - p.z)
+    p.x = next.x
+    p.z = next.z
+    while (this.distance >= 1.5) {
+      this.distance -= 1.5
+      s.stride()
+    }
+    this.gems.forEach((g, i) => {
+      if (Math.hypot(g.x - p.x, g.z - p.z) < 0.78) s.collect(i)
+    })
+    for (const b of this.bots) {
+      const d = Math.hypot(p.x - b.x, p.z - b.z)
+      const t = s.freeze
+        ? 0
+        : Math.min(1, (dt * 1450) / s.game.speed / Math.max(0.001, d))
+      b.x += (p.x - b.x) * t
+      b.z += (p.z - b.z) * t
+      if (d * (1 - t) < 0.82) s.hit()
+    }
+  }
+}

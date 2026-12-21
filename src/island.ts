@@ -1,7 +1,11 @@
 import type { Barrier } from './evolve'
 import * as T from 'three'
 
+export type Placement = { kind: 'P' | 'C' | 'E' | '#'; x: number; z: number }
+export type Stroke = { x: number; z: number; r: number; delta: number }
 export interface IslandConfig {
+  actors?: Placement[]
+  strokes?: Stroke[]
   seed: number
   hour: number
   relief: number
@@ -16,7 +20,7 @@ function random(seed: number) {
   }
 }
 const smooth = T.MathUtils.smoothstep
-export function landscape({ seed, relief }: IslandConfig) {
+export function landscape({ seed, relief, strokes = [] }: IslandConfig) {
   const rand = random(seed)
   const table = Float32Array.from({ length: 256 * 256 }, () => rand())
   const at = (x: number, z: number) => table[(x & 255) + 256 * (z & 255)]
@@ -31,7 +35,7 @@ export function landscape({ seed, relief }: IslandConfig) {
       v,
     )
   }
-  function height(x: number, z: number) {
+  function baseHeight(x: number, z: number) {
     const d = Math.hypot(x, z)
     if (d < 11) return 0
     const f =
@@ -49,6 +53,14 @@ export function landscape({ seed, relief }: IslandConfig) {
         (f - 0.4) * 3.4 -
         8 * smooth(coast, 26, 44))
     )
+  }
+  function height(x: number, z: number) {
+    let y = baseHeight(x, z)
+    for (const b of strokes) {
+      const f = 1 - ((x - b.x) ** 2 + (z - b.z) ** 2) / (b.r * b.r)
+      if (f > 0) y += f * f * b.delta
+    }
+    return Math.max(-12, Math.min(26, y))
   }
   return { height, rand }
 }
@@ -248,6 +260,7 @@ export function buildIsland(config: IslandConfig) {
   lod(0, 0, false)
   return {
     group,
+    ground,
     height: surface,
     trees: trunks.count,
     rocks: rocks.count,

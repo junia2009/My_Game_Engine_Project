@@ -76,7 +76,7 @@ export function parseScene(raw: string) {
       current = items[current].parent
     }
   }
-  const world =
+  const world: IslandConfig | undefined =
     data.world === undefined
       ? undefined
       : {
@@ -84,6 +84,34 @@ export function parseScene(raw: string) {
           hour: numberIn(data.world.hour, 0, 23.999999, 0.000001),
           relief: numberIn(data.world.relief, 0, 18, 1),
         }
+  if (world) {
+    const { actors, strokes } = data.world
+    if (actors !== undefined) {
+      if (!Array.isArray(actors) || actors.length > 100) throw Error()
+      world.actors = actors.map(({ kind, x, z }) => {
+        if (!['P', 'E', 'C', '#'].includes(kind)) throw Error()
+        return {
+          kind,
+          x: numberIn(x, -38, 38, 0.5),
+          z: numberIn(z, -38, 38, 0.5),
+        }
+      })
+      if (
+        world.actors.filter((a) => a.kind === 'P').length !== 1 ||
+        world.actors.filter((a) => a.kind === 'E').length > 8
+      )
+        throw Error()
+    }
+    if (strokes !== undefined) {
+      if (!Array.isArray(strokes) || strokes.length > 80) throw Error()
+      world.strokes = strokes.map(({ x, z, r, delta }) => ({
+        x: numberIn(x, -38, 38, 0.5),
+        z: numberIn(z, -38, 38, 0.5),
+        r: numberIn(r, 2, 8, 1),
+        delta: numberIn(delta, -3, 3, 0.5),
+      }))
+    }
+  }
   return {
     ...(world ? { world } : {}),
     ...(data.game === undefined ? {} : { game: decodeGame(data.game) }),
@@ -108,6 +136,6 @@ export function encodeScene(
       world: world && { ...world, hour: Math.floor(world.hour * 1e6) / 1e6 },
     },
     null,
-    2,
+    0,
   )
 }

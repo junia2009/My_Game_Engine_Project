@@ -102,6 +102,7 @@ async function boot() {
         world = (await import('./world')).createWorld(
           view.renderer,
           settings,
+          game,
           exit,
         )
       if (sim) return
@@ -157,7 +158,9 @@ async function boot() {
     world?: IslandConfig
   }) {
     Object.assign(game, structuredClone(data.game ?? demo))
-    Object.assign(settings, data.world ?? defaults)
+    delete settings.actors
+    delete settings.strokes
+    Object.assign(settings, structuredClone(data.world ?? defaults))
     items.forEach((item) => view.remove(item))
     items.splice(0, items.length, ...data.items)
     items.forEach((item) => view.add(item))
