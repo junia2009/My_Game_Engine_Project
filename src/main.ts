@@ -91,6 +91,7 @@ async function boot() {
         commit()
         Object.assign(game, project.game)
         delete settings.actors
+        delete settings.places
         delete settings.strokes
         Object.assign(settings, project.world)
         commit()
@@ -180,6 +181,7 @@ async function boot() {
   }) {
     Object.assign(game, structuredClone(data.game ?? demo))
     delete settings.actors
+    delete settings.places
     delete settings.strokes
     Object.assign(settings, structuredClone(data.world ?? defaults))
     items.forEach((item) => view.remove(item))

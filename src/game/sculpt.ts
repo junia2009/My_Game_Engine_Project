@@ -1,3 +1,6 @@
+import { architect } from './architect'
+import { surface } from './adventure'
+import { structure } from './buildings'
 import * as T from 'three'
 import {
   dispose,
@@ -51,9 +54,19 @@ export function sculpt(
   function refresh() {
     dispose(layer)
     layer.clear()
+    const ground = getLand(),
+      places = settings.places ?? []
+    const { height } = surface(ground, places)
+    for (const p of places)
+      layer.add(
+        structure(
+          p,
+          ['npc', 'fruit', 'zone'].includes(p.kind) ? height : ground.height,
+        ),
+      )
     for (const a of actors()) {
       const m = token(a.kind)
-      m.position.set(a.x, getLand().height(a.x, a.z), a.z)
+      m.position.set(a.x, height(a.x, a.z), a.z)
       layer.add(m)
     }
     ;(get('backStroke') as HTMLButtonElement).disabled = !snapshots.length
@@ -76,9 +89,11 @@ export function sculpt(
     cam.updateProjectionMatrix()
     cam.updateMatrixWorld()
   }
+  const plans = architect(get('kit'), settings, save, refresh, rebuild, status)
   const paintButtons = ui.querySelectorAll<HTMLButtonElement>('[data-paint]')
   for (const b of paintButtons)
     b.onclick = () => {
+      plans.clear()
       brush = b.dataset.paint!
       paintButtons.forEach((v) =>
         v.setAttribute('aria-pressed', String(v === b)),
@@ -97,6 +112,7 @@ export function sculpt(
     if (!previous) return
     delete settings.strokes
     delete settings.actors
+    delete settings.places
     Object.assign(settings, previous)
     rebuild()
     status('1操作戻しました')
@@ -138,6 +154,7 @@ export function sculpt(
       z = Math.round(point.z * 2) / 2
     if (Math.hypot(x, z) > 38)
       return status('編集範囲は島の中心から38単位までです')
+    if (plans.paint(x, z)) return
     if (brush === '+' || brush === '-') {
       if ((settings.strokes?.length ?? 0) >= 80)
         return status('地形ブラシは80回までです')
@@ -164,6 +181,7 @@ export function sculpt(
       const nearest = [...list]
         .filter((a) => a.kind !== 'P' && distance(a) < 1.6)
         .sort((a, b) => distance(a) - distance(b))[0]
+      if (plans.erase(x, z, nearest ? distance(nearest) : 1.5)) return
       if (!nearest)
         return status('削除する配置を選んでください。自機は移動できます')
       save()
@@ -173,7 +191,7 @@ export function sculpt(
       if (list.length >= 100) return status('配置は合計100個までです')
       if (brush === 'E' && list.filter((a) => a.kind === 'E').length >= 8)
         return status('敵は8機までです')
-      if (getLand().height(x, z) < -1.53)
+      if (surface(getLand(), settings.places ?? []).height(x, z) < -1.53)
         return status('陸地に配置してください')
       if (list.some((a) => distance(a) < 1))
         return status('ほかの配置から1単位以上離してください')
@@ -207,7 +225,7 @@ export function sculpt(
   })
   canvas.addEventListener('pointercancel', () => (drag = undefined))
   async function play(download: boolean) {
-    const problem = checkIsland(getLand(), actors(), game)
+    const problem = checkIsland(getLand(), actors(), game, settings.places)
     if (problem) return status(problem)
     try {
       const { islandHTML } = await import('./isleExport')

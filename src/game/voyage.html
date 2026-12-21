@@ -165,6 +165,52 @@
         color: #0b2431;
         background: #7eeed9;
       }
+      #bag {
+        position: fixed;
+        left: 3%;
+        top: 68px;
+        width: min(360px, 66vw);
+        font-size: 13px;
+        pointer-events: none;
+      }
+      #bag button {
+        pointer-events: auto;
+        font-size: 12px;
+        padding: 8px 6px;
+        margin: 4px 2px 0 0;
+      }
+      #bag button:disabled {
+        opacity: 0.74;
+      }
+      #stock,
+      #story:not(:empty) {
+        display: block;
+        background: #061b2ae6;
+        padding: 6px 9px;
+        line-height: 1.5;
+        border-radius: 8px;
+        overflow-wrap: anywhere;
+      }
+      #story:not(:empty) {
+        margin-top: 4px;
+        color: #ffe096;
+      }
+      #talk {
+        color: #061526;
+        background: #92ffe2;
+      }
+      @media (max-height: 480px) {
+        #bag {
+          top: 50px;
+          width: 48vw;
+          font-size: 11px;
+        }
+        #story {
+          max-height: 55px;
+          overflow: auto;
+          pointer-events: auto;
+        }
+      }
     </style>
   </head>
   <body>
@@ -178,6 +224,11 @@
       ><button data-key="s">▼</button><button data-key="d">▶</button>
     </div>
     <button id="jump">ジャンプ</button><button id="view">近くへ</button>
+    <div id="bag" hidden>
+      <span id="stock"></span><button id="talk" hidden></button
+      ><button id="useClock" disabled></button>
+      <div id="story" role="status"></div>
+    </div>
     <div id="modal">
       <section>
         <small>GENESIS　/　ISLAND</small>

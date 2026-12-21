@@ -8,3 +8,14 @@ export const isle = islandHTML(
   { ...demo, title: 'LUMEN ISLE', hp: 5, speed: 1000 },
   { ...defaults, hour: 16.8 },
 )
+import { village, villageActors } from './adventure'
+export const town = islandHTML(
+  {
+    ...demo,
+    title: '星灯りの村',
+    brief:
+      'ミナに話しかけよう。北の星の実を届け、砂時計を使おう。最後に金色の結晶を3個集めて帰還。',
+    seconds: 150,
+  },
+  { ...defaults, places: village, actors: villageActors },
+)

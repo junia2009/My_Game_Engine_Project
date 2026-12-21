@@ -4,6 +4,7 @@ import * as T from 'three'
 export type Placement = { kind: 'P' | 'C' | 'E' | '#'; x: number; z: number }
 export type Stroke = { x: number; z: number; r: number; delta: number }
 export interface IslandConfig {
+  places?: import('./game/adventure').Place[]
   actors?: Placement[]
   strokes?: Stroke[]
   seed: number

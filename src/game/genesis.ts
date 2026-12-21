@@ -1,3 +1,4 @@
+import { Adventure, surface, type Place } from './adventure'
 import { Trail, type Barrier } from '../evolve'
 import {
   seaLevel,
@@ -47,7 +48,21 @@ export function course(land: Terrain, actors: Placement[]) {
     })
   return new Trail(land.height, seaLevel + 0.12, [...land.barriers, ...blocks])
 }
-export function checkIsland(land: Terrain, actors: Placement[], game: Game) {
+export function checkIsland(
+  raw: Terrain,
+  actors: Placement[],
+  game: Game,
+  places: Place[] = [],
+) {
+  const land = surface(raw, places)
+  const targets = places.filter((p) =>
+    ['npc', 'fruit', 'zone'].includes(p.kind),
+  )
+  if (
+    places.reduce((sum, p) => sum + (p.kind === 'npc' ? p.count : 0), 0) >
+    places.filter((p) => p.kind === 'fruit').length
+  )
+    return '依頼に必要な星の実を追加してください'
   const player = actors.find((a) => a.kind === 'P')
   const gems = actors.filter((a) => a.kind === 'C')
   if (!player || !gems.length) return '自機と結晶が必要です'
@@ -68,7 +83,7 @@ export function checkIsland(land: Terrain, actors: Placement[], game: Game) {
   const key = (x: number, z: number) => x * 512 + z * 2
   const queue = [{ x: player.x, z: player.z }],
     seen = new Set([key(player.x, player.z)])
-  const remaining = new Set(gems.map((g) => key(g.x, g.z)))
+  const remaining = new Set([...gems, ...targets].map((g) => key(g.x, g.z)))
   for (const { x, z } of queue) {
     remaining.delete(key(x, z))
     if (!remaining.size) return ''
@@ -87,10 +102,12 @@ export function checkIsland(land: Terrain, actors: Placement[], game: Game) {
       }
     }
   }
-  return '到達経路が見つからない結晶があります。壁や斜面を確認してください'
+  return '到達できない結晶・NPC・星の実・エリアがあります。壁や家を確認してください'
 }
 export class Flight {
   state: Match
+  adventure: Adventure
+  land: Terrain
   player: Placement
   bots: Placement[]
   gems: Placement[]
@@ -111,19 +128,23 @@ export class Flight {
       this.vertical = 8
   }
   constructor(
-    public land: Terrain,
+    raw: Terrain,
     actors: Placement[],
     game: Game,
+    places: Place[] = [],
   ) {
+    this.land = surface(raw, places)
     this.player = { ...actors.find((a) => a.kind === 'P')! }
     this.bots = actors.filter((a) => a.kind === 'E').map((a) => ({ ...a }))
     this.gems = actors.filter((a) => a.kind === 'C')
     this.home = this.bots.map((b) => ({ ...b }))
     this.chasing = this.bots.map(() => false)
-    this.trail = course(land, actors)
+    this.trail = course(this.land, actors)
     this.state = new Match(game)
     this.state.crystals = new Set(this.gems.map((_, i) => i))
     this.state.total = this.gems.length
+    this.adventure = new Adventure(places, this.state)
+    this.adventure.update(0, this.player.x, this.player.z)
   }
   advance(dt: number, dx: number, dz: number) {
     const s = this.state,
@@ -143,6 +164,7 @@ export class Flight {
     }
     p.x = next.x
     p.z = next.z
+    this.adventure.update(dt, p.x, p.z)
     this.gems.forEach((g, i) => {
       if (Math.hypot(g.x - p.x, g.z - p.z) < 0.78) s.collect(i)
     })

@@ -1,3 +1,4 @@
+import { structure } from './buildings'
 import { explorer, climate } from './life'
 import * as T from 'three'
 import { buildIsland, type IslandConfig, type Placement } from '../island'
@@ -28,14 +29,35 @@ const scene = new T.Scene(),
 const sky = skyAndSea(scene)
 const land = buildIsland(world)
 scene.add(land.group)
-let flight = new Flight(land, world.actors, game)
+let flight = new Flight(land, world.actors, game, world.places)
+const landmarks = (world.places ?? []).map((p) => {
+  const object = structure(
+    p,
+    ['npc', 'fruit', 'zone'].includes(p.kind)
+      ? flight.land.height
+      : land.height,
+  )
+  scene.add(object)
+  return { object, p }
+})
+const talk = el('talk') as HTMLButtonElement,
+  clock = el('useClock') as HTMLButtonElement
+el('bag').hidden = !landmarks.some(({ p }) =>
+  ['npc', 'zone', 'fruit'].includes(p.kind),
+)
+talk.onclick = () => {
+  if (playing) flight.adventure.talk()
+}
+clock.onclick = () => {
+  if (playing) flight.adventure.use()
+}
 const robot = explorer()
 const rain = climate(scene)
 const icons = new Map<T.Group, HTMLElement>()
 function add(a: Placement) {
   const m = a.kind === 'P' ? robot.body : token(a.kind)
   scene.add(m)
-  m.position.set(a.x, land.height(a.x, a.z), a.z)
+  m.position.set(a.x, flight.land.height(a.x, a.z), a.z)
   if (a.kind !== '#') {
     const dot = document.createElement('i')
     dot.style.background =
@@ -98,6 +120,8 @@ document.addEventListener('visibilitychange', () => {
 window.addEventListener('keydown', (e) => {
   if (e.key === 'Escape') stop()
   if (!playing) return
+  if (e.code === 'KeyE' && !e.repeat) flight.adventure.talk()
+  if (e.code === 'KeyQ' && !e.repeat) flight.adventure.use()
   if (e.code === 'Space') {
     e.preventDefault()
     if (!e.repeat) flight.jump()
@@ -120,7 +144,7 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-key]')) {
   b.onlostpointercapture = () => keys.delete(b.dataset.key!)
 }
 start.onclick = () => {
-  if (!paused) flight = new Flight(land, world.actors, game)
+  if (!paused) flight = new Flight(land, world.actors, game, world.places)
   paused = false
   playing = true
   modal.hidden = true
@@ -148,15 +172,39 @@ function frame(now: number) {
       el('mission').textContent = game.title + '　・　' + s.score + ' PT'
     }
   }
+  const a = flight.adventure
+  if (!el('bag').hidden) {
+    const n = a.near
+    talk.hidden = !n
+    if (n)
+      talk.textContent =
+        (a.accepted.has(n) && !a.done.has(n) && a.fruit >= n.count
+          ? '届ける　'
+          : '話す　') + n.name
+    clock.disabled = !a.clocks
+    clock.textContent = '砂時計 ×' + a.clocks + ' ＋10秒'
+    el('stock').textContent = '星の実 ×' + a.fruit + '　達成 ' + a.done.size
+    el('story').textContent =
+      a.message || a.objective || (n ? '「話す」で会話' : '')
+  }
+  for (const { object, p } of landmarks) {
+    if (p.kind === 'npc') {
+      object.position.x = a.position(p)
+      object.position.y = flight.land.height(object.position.x, p.z)
+    }
+    if (p.kind === 'fruit' || p.kind === 'zone')
+      object.visible = !a.taken.has(p)
+    if (p.kind === 'fruit') object.rotation.y = age * 2
+  }
   const p = flight.player,
-    h = land.height(p.x, p.z)
+    h = flight.land.height(p.x, p.z)
   hero.position.set(p.x, h + flight.altitude, p.z)
   robot.pose(age, flight.travel, flight.travel > before, flight.altitude > 0)
   rain(age, p.x, h, p.z)
   robot.light.emissiveIntensity = s.shield > 0 ? 2.2 + Math.sin(30 * age) : 1.4
   bots.forEach((m, i) => {
     const b = flight.bots[i]
-    m.position.set(b.x, land.height(b.x, b.z) + 0.65, b.z)
+    m.position.set(b.x, flight.land.height(b.x, b.z) + 0.65, b.z)
     m.rotation.y = Math.atan2(p.x - b.x, p.z - b.z)
     icons.get(m)!.style.background = flight.chasing[i] ? '#ff435d' : '#ffad60'
   })
