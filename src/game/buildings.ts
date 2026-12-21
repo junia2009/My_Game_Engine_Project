@@ -49,7 +49,8 @@ export function structure(p: Place, height: (x: number, z: number) => number) {
     piece(trim, 0, 0.7, 1.22, 0.64, 1.46, 0.12)
     for (const s of [-1, 1]) {
       piece(wood, s * 1.23, 0.95, 1.2, 0.16, 1.96, 0.16)
-      piece(gold, s * 0.78, 1.1, 1.22, 0.45, 0.55, 0.08, cube, 1)
+      piece(gold, s * 0.78, 1.1, 1.22, 0.45, 0.55, 0.08, cube, 1).name =
+        'window'
     }
     piece(trim, 0.8, 2.7, -0.55, 0.38, 1.12, 0.38)
   } else if (p.kind === 'fruit') {

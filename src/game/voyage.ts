@@ -1,3 +1,5 @@
+import { checkpoint, resume } from './checkpoint'
+import { conversation } from './conversation'
 import { structure } from './buildings'
 import { explorer, climate } from './life'
 import * as T from 'three'
@@ -29,7 +31,9 @@ const scene = new T.Scene(),
 const sky = skyAndSea(scene)
 const land = buildIsland(world)
 scene.add(land.group)
-let flight = new Flight(land, world.actors, game, world.places)
+const create = () =>
+  new Flight(land, world.actors, game, world.places, world.hour)
+let flight = create()
 const landmarks = (world.places ?? []).map((p) => {
   const object = structure(
     p,
@@ -40,14 +44,34 @@ const landmarks = (world.places ?? []).map((p) => {
   scene.add(object)
   return { object, p }
 })
+const windows = landmarks.some(({ p }) => p.role === 'keeper')
+  ? landmarks.flatMap(({ object }) =>
+      object.children
+        .filter((c) => c.name === 'window')
+        .map(
+          (c) =>
+            (c as T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>).material,
+        ),
+    )
+  : []
+let illuminated: boolean | undefined
 const talk = el('talk') as HTMLButtonElement,
   clock = el('useClock') as HTMLButtonElement
 el('bag').hidden = !landmarks.some(({ p }) =>
   ['npc', 'zone', 'fruit'].includes(p.kind),
 )
-talk.onclick = () => {
-  if (playing) flight.adventure.talk()
+const dialog = el('chat') as HTMLDialogElement
+const speak = conversation(dialog)
+function chat() {
+  if (!playing || dialog.open || !flight.adventure.near) return
+  keys.clear()
+  speak(flight.adventure)
 }
+dialog.onclose = () => {
+  keys.clear()
+  last = performance.now()
+}
+talk.onclick = chat
 clock.onclick = () => {
   if (playing) flight.adventure.use()
 }
@@ -97,12 +121,59 @@ let playing = false,
   age = 0
 function stop() {
   if (!playing) return
+  if (dialog.open) dialog.close()
   playing = false
   paused = true
   keys.clear()
   modal.hidden = false
   title.textContent = 'PAUSE'
+  save.hidden = !available
   start.textContent = '再開'
+}
+const save = el('saveRun'),
+  load = el('loadRun'),
+  status = el('slotStatus')
+const project = el('project').textContent!
+const slot = 'stark.run.v1.' + game.title
+let available = true
+try {
+  const raw = localStorage.getItem(slot)
+  if (raw) {
+    try {
+      if (JSON.parse(raw).project === project) load.hidden = false
+    } catch {
+      status.textContent =
+        'セーブが破損しています。新しく開始して上書きできます。'
+    }
+  }
+} catch {
+  available = false
+  status.textContent =
+    'この環境ではセーブできません。単体HTMLまたは公開ページでプレイしてください。'
+}
+save.onclick = () => {
+  if (!paused) return
+  try {
+    const previous = localStorage.getItem(slot)
+    if (previous && !confirm('同じ作品名のセーブを上書きしますか？')) return
+    localStorage.setItem(slot, checkpoint(flight, project))
+    load.hidden = false
+    status.textContent = 'このブラウザにセーブしました'
+  } catch {
+    status.textContent =
+      'セーブできません。ブラウザの保存設定と空き容量を確認してください。'
+  }
+}
+load.onclick = () => {
+  try {
+    const next = resume(localStorage.getItem(slot) ?? '', project, create)
+    flight = next
+    age = next.adventure.age
+    paused = true
+    start.click()
+  } catch {
+    status.textContent = 'セーブが破損しているか、作品の内容が変わっています。'
+  }
 }
 el('pause').onclick = stop
 el('jump').onclick = () => {
@@ -118,9 +189,10 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) stop()
 })
 window.addEventListener('keydown', (e) => {
+  if (dialog.open) return
   if (e.key === 'Escape') stop()
   if (!playing) return
-  if (e.code === 'KeyE' && !e.repeat) flight.adventure.talk()
+  if (e.code === 'KeyE' && !e.repeat) chat()
   if (e.code === 'KeyQ' && !e.repeat) flight.adventure.use()
   if (e.code === 'Space') {
     e.preventDefault()
@@ -144,7 +216,13 @@ for (const b of document.querySelectorAll<HTMLButtonElement>('[data-key]')) {
   b.onlostpointercapture = () => keys.delete(b.dataset.key!)
 }
 start.onclick = () => {
-  if (!paused) flight = new Flight(land, world.actors, game, world.places)
+  if (!paused) {
+    flight = create()
+    age = 0
+  }
+  el('mission').textContent = game.brief
+  el('slotStatus').textContent = ''
+  save.hidden = true
   paused = false
   playing = true
   modal.hidden = true
@@ -156,7 +234,7 @@ function frame(now: number) {
   last = now
   const s = flight.state
   const before = flight.travel
-  if (playing) {
+  if (playing && !dialog.open) {
     age += dt
     const dx = Number(keys.has('d')) - Number(keys.has('a')),
       dz = Number(keys.has('s')) - Number(keys.has('w'))
@@ -173,22 +251,39 @@ function frame(now: number) {
     }
   }
   const a = flight.adventure
+  if (illuminated !== Boolean(a.lit.size)) {
+    illuminated = Boolean(a.lit.size)
+    for (const m of windows) {
+      m.color.setHex(illuminated ? 0xffd67c : 0x234454)
+      m.emissiveIntensity = illuminated ? 1.6 : 0
+    }
+  }
   if (!el('bag').hidden) {
     const n = a.near
     talk.hidden = !n
     if (n)
       talk.textContent =
-        (a.accepted.has(n) && !a.done.has(n) && a.fruit >= n.count
-          ? '届ける　'
-          : '話す　') + n.name
+        (!a.awake(n)
+          ? '休憩中　'
+          : a.accepted.has(n) && !a.done.has(n) && a.fruit >= n.count
+            ? '届ける　'
+            : '話す　') + n.name
     clock.disabled = !a.clocks
     clock.textContent = '砂時計 ×' + a.clocks + ' ＋10秒'
-    el('stock').textContent = '星の実 ×' + a.fruit + '　達成 ' + a.done.size
+    el('stock').textContent =
+      Math.floor(a.hour) +
+      '時　' +
+      a.coins +
+      ' G　星の実 ' +
+      a.fruit +
+      '　灯火 ' +
+      a.lamps
     el('story').textContent =
       a.message || a.objective || (n ? '「話す」で会話' : '')
   }
   for (const { object, p } of landmarks) {
     if (p.kind === 'npc') {
+      object.scale.y = a.awake(p) ? 1 : 0.65
       object.position.x = a.position(p)
       object.position.y = flight.land.height(object.position.x, p.z)
     }
@@ -239,7 +334,7 @@ function frame(now: number) {
   )
   camera.lookAt(p.x, h, p.z - 1.15)
   land.lod(0, age, true)
-  sky((world.hour + age * 0.22) % 24, age, true)
+  sky(a.hour, age, true)
   renderer.render(scene, camera)
   requestAnimationFrame(frame)
 }

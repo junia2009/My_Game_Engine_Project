@@ -211,6 +211,52 @@
           pointer-events: auto;
         }
       }
+      #chat {
+        width: min(400px, 92vw);
+        max-height: 85dvh;
+        background: linear-gradient(155deg, #17324a, #061626);
+        color: #e1faff;
+        border: 1px solid #497080;
+        border-radius: 18px;
+        padding: 22px;
+        overflow: auto;
+        overflow-wrap: anywhere;
+      }
+      #chat::backdrop {
+        background: #01091799;
+      }
+      #chat small {
+        display: block;
+        letter-spacing: 0;
+        margin-top: 8px;
+      }
+      #chat strong {
+        font-size: 18px;
+      }
+      #chat div {
+        display: grid;
+        gap: 7px;
+      }
+      #chat div button:last-child {
+        color: #d1dbe4;
+      }
+      #chat p {
+        color: #ffe4ac;
+      }
+      #slotStatus {
+        display: block;
+        color: #ffc989;
+        letter-spacing: 0;
+        margin: 7px 0;
+      }
+      #modal section {
+        overflow: auto;
+        max-height: 93dvh;
+        box-sizing: border-box;
+      }
+      #modal button {
+        margin: 3px;
+      }
     </style>
   </head>
   <body>
@@ -229,6 +275,11 @@
       ><button id="useClock" disabled></button>
       <div id="story" role="status"></div>
     </div>
+    <dialog id="chat" aria-labelledby="speaker">
+      <strong id="speaker"></strong><small></small>
+      <p></p>
+      <div></div>
+    </dialog>
     <div id="modal">
       <section>
         <small>GENESIS　/　ISLAND</small>
@@ -238,6 +289,9 @@
           移動は方向ボタン・WASD・矢印キー<br />黄色は結晶。敵は巡回中は橙、追跡中は赤。<br />スペースキーか「ジャンプ」で接触を避けよう。
         </p>
         <button id="start">スタート</button>
+        <button id="saveRun" hidden>セーブ</button>
+        <button id="loadRun" hidden>セーブから再開</button>
+        <small id="slotStatus" role="status"></small>
       </section>
     </div>
   </body>

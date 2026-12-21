@@ -18,6 +18,8 @@ export type Place = {
   turn: number
   name: string
   line: string
+  schedule?: 'day' | 'night' | 'always'
+  role?: 'resident' | 'merchant' | 'keeper'
   walk: boolean
   count: number
   reward: number
@@ -39,30 +41,39 @@ export const make = (kind: Kind, x: number, z: number): Place => ({
 export function readPlaces(input: unknown): Place[] {
   if (!Array.isArray(input) || input.length > 48)
     throw Error('配置数が不正です')
-  return input.map(({ kind, x, z, turn, name, line, walk, count, reward }) => {
-    if (
-      typeof kind !== 'string' ||
-      !Object.hasOwn(kinds, kind) ||
-      ![x, z].every((v) => typeof v === 'number' && Number.isInteger(v * 2)) ||
-      Math.hypot(x, z) > 38 ||
-      ![0, 1, 2, 3].includes(turn) ||
-      typeof name !== 'string' ||
-      !name.trim() ||
-      name.length > 16 ||
-      typeof line !== 'string' ||
-      line.length > 72 ||
-      typeof walk !== 'boolean' ||
-      !Number.isInteger(count) ||
-      count < 0 ||
-      count > 9 ||
-      ![1, 2, 3].includes(reward)
-    )
-      throw Error('冒険の設定が不正です')
-    return { kind: kind as Kind, x, z, turn, name, line, walk, count, reward }
-  })
+  return input.map(
+    ({ kind, x, z, turn, name, line, walk, count, reward, role, schedule }) => {
+      if (
+        (role !== undefined &&
+          !['resident', 'merchant', 'keeper'].includes(role)) ||
+        (schedule !== undefined &&
+          !['always', 'day', 'night'].includes(schedule)) ||
+        (role === 'keeper' && !count) ||
+        typeof kind !== 'string' ||
+        !Object.hasOwn(kinds, kind) ||
+        ![x, z].every(
+          (v) => typeof v === 'number' && Number.isInteger(v * 2),
+        ) ||
+        Math.hypot(x, z) > 38 ||
+        ![0, 1, 2, 3].includes(turn) ||
+        typeof name !== 'string' ||
+        !name.trim() ||
+        name.length > 16 ||
+        typeof line !== 'string' ||
+        line.length > 72 ||
+        typeof walk !== 'boolean' ||
+        !Number.isInteger(count) ||
+        count < 0 ||
+        count > 9 ||
+        ![1, 2, 3].includes(reward)
+      )
+        throw Error('冒険の設定が不正です')
+      return { kind: kind as Kind, x, z, turn, name, line, walk, count, reward }
+    },
+  )
 }
 export const village: Place[] = [
-  make('npc', -1.5, 0),
+  { ...make('npc', -1.5, 0), role: 'keeper' },
   make('fruit', 0, -3),
   make('zone', 0, -1.5),
   make('house', -4, -3),
@@ -74,7 +85,9 @@ export const village: Place[] = [
   {
     ...make('npc', 2, 1),
     name: 'ルカ',
-    line: '白い光の輪を通って北へ。橋の先に金色の結晶があるよ。',
+    role: 'merchant',
+    schedule: 'day',
+    line: '村の灯火を売っているよ。砂時計の買い取りも任せて。',
     walk: true,
     count: 0,
   },
@@ -140,6 +153,61 @@ export function surface(
   return { height, barriers }
 }
 export class Adventure {
+  coins = 10
+  lamps = 0
+  offset = 0
+  hourAtStart = 0
+  friends = new Map<Place, number>()
+  lit = new Set<Place>()
+  get hour() {
+    return (this.hourAtStart + this.age * 0.22 + this.offset) % 24
+  }
+  awake(p: Place) {
+    const day = this.hour >= 6 && this.hour < 20
+    return p.schedule === 'day' ? day : p.schedule === 'night' ? !day : true
+  }
+  wait(p: Place) {
+    if (p !== this.near || this.awake(p)) return
+    this.offset +=
+      ((24 + (p.schedule === 'day' ? 6 : 20) - this.hour) % 24) + 0.001
+  }
+  greet(p: Place) {
+    if (p !== this.near || !this.awake(p) || this.friends.has(p)) return
+    this.friends.set(p, 1)
+    this.say(p.name + '「声をかけてくれて嬉しいな！」')
+  }
+  price(p: Place) {
+    return this.friends.has(p) ? 8 : 10
+  }
+  trade(p: Place, good: 'lamp' | 'clock' | 'sell') {
+    if (
+      this.state.result !== 'playing' ||
+      p !== this.near ||
+      p.role !== 'merchant' ||
+      !this.awake(p)
+    )
+      return
+    if (good === 'sell') {
+      if (!this.clocks) return this.say('売れる砂時計がありません')
+      this.clocks--
+      this.coins += 5
+      return this.say('砂時計を売却　＋5 G')
+    }
+    const cost = good === 'lamp' ? this.price(p) : 12
+    const reserved =
+      Math.max(
+        0,
+        [...this.done].filter((n) => n.role === 'keeper' && !this.lit.has(n))
+          .length - this.lamps,
+      ) * 10
+    if (good === 'clock' && reserved && this.coins - cost < reserved)
+      return this.say('依頼の灯火を先に買おう')
+    if (this.coins < cost) return this.say('コインが足りません')
+    this.coins -= cost
+    if (good === 'lamp') this.lamps++
+    else this.clocks++
+    this.say((good === 'lamp' ? '灯火' : '砂時計') + 'を購入しました')
+  }
   fruit = 0
   clocks = 0
   message = ''
@@ -155,7 +223,10 @@ export class Adventure {
   ) {}
   position(p: Place) {
     return (
-      p.x + (p.kind === 'npc' && p.walk ? 0.55 * Math.sin(this.age * 1.5) : 0)
+      p.x +
+      (p.kind === 'npc' && p.walk && this.awake(p)
+        ? 0.55 * Math.sin(this.age * 1.5)
+        : 0)
     )
   }
   private say(line: string) {
@@ -190,7 +261,16 @@ export class Adventure {
   talk() {
     const p = this.near
     if (!p || this.state.result !== 'playing') return
+    if (!this.awake(p)) return this.say(p.name + 'は休憩中です')
     const who = p.name + '「'
+    if (p.role === 'keeper' && this.done.has(p) && !this.lit.has(p)) {
+      if (!this.lamps) return this.say(who + '店で灯火を買って届けてね」')
+      this.lamps--
+      this.lit.add(p)
+      this.friends.set(p, (this.friends.get(p) ?? 0) + 1)
+      this.state.score += 500
+      return this.say('村に明かりが戻った！ ＋500 PT')
+    }
     if (!p.count) return this.say(who + p.line + '」')
     if (this.done.has(p))
       return this.say(who + 'ありがとう！ もう届けてもらったよ」')
@@ -210,8 +290,10 @@ export class Adventure {
       return this.say(who + 'あと' + (p.count - this.fruit) + '個、お願い！」')
     this.fruit -= p.count
     this.done.add(p)
+    this.coins += 15
+    this.friends.set(p, (this.friends.get(p) ?? 0) + 1)
     this.clocks += p.reward
-    this.say('依頼達成！ 砂時計 ×' + p.reward + ' を入手')
+    this.say('納品完了！ ＋15 G　砂時計 ×' + p.reward + ' を入手')
   }
   use() {
     if (this.state.result !== 'playing' || !this.clocks) return
@@ -221,6 +303,14 @@ export class Adventure {
   }
   get objective() {
     const p = [...this.accepted].find((p) => !this.done.has(p))
+    const keeper = [...this.done].find(
+      (n) => n.role === 'keeper' && !this.lit.has(n),
+    )
+    if (keeper)
+      return this.lamps
+        ? '第3章　' + keeper.name + 'に灯火を届ける'
+        : '第2章　店で灯火を買う'
+    if (!p && this.lit.size) return '村の灯りが復活！ 残りの結晶を集めよう'
     return p
       ? p.name + 'に星の実 ' + this.fruit + '/' + p.count + ' 個を届ける'
       : ''

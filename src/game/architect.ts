@@ -26,6 +26,8 @@ export function architect(
  <label>名前<input name="person" maxlength="16" required></label>
  <label>セリフ・エリアのメッセージ<textarea name="line" maxlength="72" required></textarea></label>
  <label>行動<select name="motion"><option>その場で待つ</option><option>左右を歩く</option></select></label>
+ <label>役割<select id="job"><option value="resident">村人</option><option value="merchant">店主</option><option value="keeper">灯火の依頼人（店主が必要）</option></select></label>
+ <label>活動時間<select id="hours"><option value="always">いつでも</option><option value="day">昼 6〜20時</option><option value="night">夜 20〜6時</option></select></label>
  <label>必要な星の実（0で会話のみ）<input name="count" type="number" min="0" max="9" required></label>
  <label><span id="prize"></span><input name="reward" type="number" min="1" max="3" required></label>
  <div><button type="button" id="cancelPlace">キャンセル</button> <button id="savePlace">反映</button></div></form>`
@@ -124,6 +126,15 @@ export function architect(
       : '初回進入時の得点（100点単位、1〜3）'
     const motion = form.querySelector('select')!
     motion.selectedIndex = p.walk ? 1 : 0
+    const job = form.querySelector<HTMLSelectElement>('#job')!,
+      hours = form.querySelector<HTMLSelectElement>('#hours')!
+    job.parentElement!.hidden = hours.parentElement!.hidden = !npc
+    job.value = p.role ?? 'resident'
+    hours.value = p.schedule ?? 'always'
+    job.onchange = () => {
+      field('count').min = job.value === 'keeper' ? '1' : '0'
+    }
+    field('count').min = job.value === 'keeper' ? '1' : '0'
     form.querySelector('form')!.onsubmit = (e) => {
       e.preventDefault()
       if (!field('person').value.trim() || !field('line').value.trim()) return
@@ -132,6 +143,10 @@ export function architect(
       p.count = field('count').valueAsNumber
       p.reward = field('reward').valueAsNumber
       p.walk = motion.selectedIndex === 1
+      if (npc) {
+        p.role = job.value as Place['role']
+        p.schedule = hours.value as Place['schedule']
+      }
       form.close()
       put()
     }

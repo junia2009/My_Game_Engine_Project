@@ -177,7 +177,7 @@ export class Match {
   shield = 0
   freeze = 0
   result: 'playing' | 'win' | 'lose' = 'playing'
-  private clockFired = false
+  clockFired = false
   private turn = 0
   constructor(readonly game: Game) {
     this.pos = game.map.indexOf('P')

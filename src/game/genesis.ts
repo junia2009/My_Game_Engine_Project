@@ -63,6 +63,11 @@ export function checkIsland(
     places.filter((p) => p.kind === 'fruit').length
   )
     return '依頼に必要な星の実を追加してください'
+  if (
+    places.some((p) => p.kind === 'npc' && p.role === 'keeper') &&
+    !places.some((p) => p.kind === 'npc' && p.role === 'merchant')
+  )
+    return '灯火の依頼には店主のNPCを配置してください'
   const player = actors.find((a) => a.kind === 'P')
   const gems = actors.filter((a) => a.kind === 'C')
   if (!player || !gems.length) return '自機と結晶が必要です'
@@ -115,9 +120,9 @@ export class Flight {
   distance = 0
   travel = 0
   altitude = 0
-  private vertical = 0
+  vertical = 0
   private home: Placement[]
-  private patrol = 0
+  patrol = 0
   chasing: boolean[]
   jump() {
     if (
@@ -132,6 +137,7 @@ export class Flight {
     actors: Placement[],
     game: Game,
     places: Place[] = [],
+    hour = 16.5,
   ) {
     this.land = surface(raw, places)
     this.player = { ...actors.find((a) => a.kind === 'P')! }
@@ -144,6 +150,7 @@ export class Flight {
     this.state.crystals = new Set(this.gems.map((_, i) => i))
     this.state.total = this.gems.length
     this.adventure = new Adventure(places, this.state)
+    this.adventure.hourAtStart = hour
     this.adventure.update(0, this.player.x, this.player.z)
   }
   advance(dt: number, dx: number, dz: number) {
