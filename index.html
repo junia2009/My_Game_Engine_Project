@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ja">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>STARK ENGINE · Studio</title>
+  <link rel="stylesheet" href="./src/style.css" />
+  <header>
+    <strong>◈ STARK <span>ENGINE</span></strong
+    ><small>MARK VI　/　STUDIO</small
+    ><button id="world" disabled>◈ WORLD</button
+    ><button id="creatorBtn" disabled>＋ CREATE</button
+    ><output id="stats">起動中</output>
+  </header>
+  <main>
+    <aside class="library">
+      <div id="project">
+        <button id="save">保存</button><button id="load">復元</button>
+        <button id="export">書出</button><button id="import">読込</button>
+        <input type="file" id="file" accept=".stark,.json" hidden />
+      </div>
+      <div id="notice" role="status">保存先はこのブラウザ内です</div>
+      <h2>01　/　SCENE <span id="count"></span></h2>
+      <div id="add">
+        <button data-kind="ball">＋ 球</button
+        ><button data-kind="box">＋ 箱</button
+        ><button data-kind="drum">＋ 円柱</button>
+      </div>
+      <div id="tree"></div>
+    </aside>
+    <section id="stage" aria-label="3Dビューポート">
+      <div id="overlay">
+        <b id="mode">INITIALIZING</b>　<span id="clock"></span>
+      </div>
+      <div id="toolbar">
+        <button data-tool="select" aria-pressed="true">選択</button>
+        <button data-tool="translate">移動</button>
+        <button data-tool="rotate">回転</button>
+        <button data-tool="scale">拡縮</button>
+        <button id="undo" aria-label="元に戻す">↶</button>
+        <button id="redo" aria-label="やり直す">↷</button>
+      </div>
+      <div id="chronos">
+        <div>CHRONOS　<output id="span"></output></div>
+        <input
+          type="range"
+          id="timeline"
+          aria-label="実験の時刻"
+          min="0"
+          max="0"
+          value="0"
+          disabled
+        />
+      </div>
+      <nav>
+        <button id="play" disabled>▶ 再生</button
+        ><button id="step">1コマ</button><button id="reset">↺ 編集に戻る</button
+        ><button id="home">視点リセット</button>
+      </nav>
+    </section>
+    <aside>
+      <select id="objects" aria-label="物体を選択"></select>
+      <h2>02　/　INSPECTOR</h2>
+      <label>親<select id="parent"></select></label>
+      <label
+        >材質<select id="finish">
+          <option value="standard">標準</option>
+          <option value="metal">金属</option>
+          <option value="glass">半透明ガラス</option>
+          <option value="light">自己発光</option>
+        </select></label
+      >
+      <div id="fields"></div>
+      <button id="remove">選択を削除</button>
+      <h2>03　/　WORLD</h2>
+      <label
+        >重力 <output id="g"></output
+        ><input
+          type="range"
+          min="0"
+          max="25"
+          step=".01"
+          value="9.81"
+          id="gravity"
+      /></label>
+      <p id="help">
+        空白をドラッグして視点を回転。物体を選んで上のツールを切り替え、ハンドルをドラッグ。親子の連動は編集時のみです。
+      </p>
+    </aside>
+  </main>
+  <div id="worldUI" hidden>
+    <div id="worldBar">
+      <button id="back">‹ 編集へ</button><b>MARK VI　/　WORLD</b
+      ><button id="lite" aria-pressed="false">自動・高</button
+      ><output id="survey"></output>
+    </div>
+    <output id="perf">計測中…</output>
+    <div id="pad">
+      <button data-move="KeyW" aria-label="前進">▲</button>
+      <button data-move="KeyA" aria-label="左">◀</button>
+      <button data-move="KeyS" aria-label="後退">▼</button>
+      <button data-move="KeyD" aria-label="右">▶</button>
+    </div>
+    <div id="worldPanel">
+      <div class="row">
+        <button id="walk">島を歩く</button><output id="solar"></output
+        ><button id="cycle">自動運行</button>
+      </div>
+      <input
+        type="range"
+        id="hour"
+        aria-label="島の時刻"
+        min="0"
+        max="23.99"
+        step="any"
+      />
+      <button id="gen">✦ GENESIS　島をゲームにする</button>
+      <details open id="options">
+        <summary>地形とモデル</summary>
+        <button id="drop">斜面に球を落とす</button>
+        <div class="row">
+          <label for="seed">シード</label
+          ><input id="seed" type="number" min="0" max="999999" /><button
+            id="random"
+          >
+            別の島
+          </button>
+        </div>
+        <label
+          >山の高さ <output id="rise"></output
+          ><input id="relief" type="range" min="0" max="18"
+        /></label>
+        <div class="row">
+          <button id="pick">＋ GLB</button
+          ><button id="discard" disabled>取り除く</button
+          ><input type="file" hidden accept=".glb" id="glb" />
+        </div>
+        <span id="asset">中央に配置・保存対象外</span>
+      </details>
+      <span id="guide">視点はドラッグ、移動はWASD・矢印ボタン</span>
+    </div>
+  </div>
+  <script type="module" src="./src/main.ts"></script>
+</html>

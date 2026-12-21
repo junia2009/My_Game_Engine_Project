@@ -1,0 +1,109 @@
+#genesis {
+  position: fixed;
+  inset: 0;
+  z-index: 24;
+  pointer-events: none;
+}
+#genesis > * {
+  position: absolute;
+  pointer-events: auto;
+}
+#genBar,
+#kit,
+#isleTest {
+  background: #051626ef;
+  border: 1px solid #356478;
+  border-radius: 12px;
+  padding: 9px;
+}
+#genBar,
+#paints,
+.strip {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+}
+#genBar {
+  top: 8px;
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+#genBar b {
+  padding: 0 15px;
+  font: 13px monospace;
+  letter-spacing: 2px;
+}
+#kit {
+  bottom: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(475px, 97vw);
+}
+#kit button {
+  flex: 1;
+  padding: 8px 3px;
+  white-space: nowrap;
+  font-size: 12px;
+}
+#kit #mapFrom {
+  flex: 2;
+}
+.strip {
+  margin-top: 6px;
+}
+#phrase {
+  background: #142e43;
+  border: 1px solid #476478;
+  padding: 7px;
+  color: white;
+  flex: 3;
+  min-width: 0;
+  border-radius: 6px;
+  font-size: 16px;
+}
+#tip {
+  padding: 7px 0 0;
+  font-size: 12px;
+  color: #a8e9ff;
+}
+#islePlay {
+  color: #031521;
+  background: #74efce;
+}
+#isleTest {
+  inset: 0;
+  padding: 0;
+  border: none;
+}
+#quitTest {
+  margin: 5px;
+}
+#isleTest iframe {
+  border: none;
+  width: 100%;
+  height: calc(100dvh - 54px);
+  display: block;
+}
+@media (max-width: 520px) {
+  #genBar b {
+    display: none;
+  }
+  #kit button {
+    font-size: 11px;
+    padding: 8px 1px;
+  }
+}
+@media (max-height: 500px) {
+  #kit {
+    left: 6px;
+    transform: none;
+    width: 330px;
+    max-height: 49dvh;
+    overflow: auto;
+  }
+  #genBar {
+    left: 6px;
+    transform: none;
+  }
+}
