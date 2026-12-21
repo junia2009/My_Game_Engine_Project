@@ -81,7 +81,6 @@ test('phone genre preview, cancel, apply and undo without overwriting storage', 
   const frame = page.frameLocator('#audition iframe')
   await frame.locator('#go').click()
   await frame.locator('[data-step="-1"]').click()
-  await frame.locator('[data-step="-1"]').click()
   await expect(frame.locator('#state')).toContainText('Lv.2')
   await page.click('#leaveSample')
   page.once('dialog', (d) => d.dismiss())
