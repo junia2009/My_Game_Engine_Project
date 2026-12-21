@@ -561,3 +561,94 @@ label select {
 .walking #gen {
   display: none;
 }
+
+#makeGame {
+  position: absolute;
+  z-index: 2;
+  top: 8px;
+  right: 10px;
+  background: #86f5df;
+  color: #04232e;
+  padding: 6px 10px;
+  font-size: 12px;
+  font-weight: 700;
+}
+#stage {
+  container-type: inline-size;
+}
+@container (max-width: 410px) {
+  #makeGame {
+    top: 3px;
+    right: 5px;
+    font-size: 11px;
+    padding: 5px 7px;
+  }
+  #stage:has(#makeGame:not([hidden])) #overlay {
+    font-size: 10px;
+    letter-spacing: 0;
+    left: 6px;
+  }
+}
+#fromScene {
+  background: linear-gradient(145deg, #102c40, #07121f);
+  color: #e2f4ff;
+  border: 1px solid #356280;
+  border-radius: 18px;
+  width: min(430px, 95vw);
+  padding: 20px;
+  max-height: 93dvh;
+}
+#fromScene::backdrop {
+  background: #010811ce;
+}
+#fromScene h2 {
+  font: bold 19px system-ui;
+  margin: 8px 0 14px;
+}
+#fromScene p {
+  color: #bdd2e3;
+  line-height: 1.5;
+}
+#fromScene form,
+.legend {
+  display: flex;
+  justify-content: space-between;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+.legend {
+  font-size: 12px;
+}
+.projection {
+  margin: 14px auto;
+  width: min(100%, 245px, 34dvh);
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 2px;
+}
+.projection i {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 3px;
+  background: #17354b;
+  font: 13px system-ui;
+  color: #86f5df;
+}
+.legend b:first-child,
+.projection [data-piece='C'] {
+  color: #ffda69;
+}
+.legend b:nth-child(2),
+.projection [data-piece='#'] {
+  color: #9db6cd;
+}
+.legend b:last-child,
+.projection [data-piece='E'] {
+  color: #ff897b;
+}
+#fromScene [value='apply'] {
+  background: #86f5df;
+  color: #04232e;
+  font-weight: 700;
+}

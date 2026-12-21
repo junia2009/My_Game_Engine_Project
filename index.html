@@ -20,7 +20,7 @@
         <input type="file" id="file" accept=".stark,.json" hidden />
       </div>
       <div id="notice" role="status">保存先はこのブラウザ内です</div>
-      <h2>01　/　SCENE <span id="count"></span></h2>
+      <h2>01　/　物体の配置 <span id="count"></span></h2>
       <div id="add">
         <button data-kind="ball">＋ 球</button
         ><button data-kind="box">＋ 箱</button
@@ -32,6 +32,7 @@
       <div id="overlay">
         <b id="mode">INITIALIZING</b>　<span id="clock"></span>
       </div>
+      <button id="makeGame" disabled aria-haspopup="dialog">配置からゲームを作る →</button>
       <div id="toolbar">
         <button data-tool="select" aria-pressed="true">選択</button>
         <button data-tool="translate">移動</button>

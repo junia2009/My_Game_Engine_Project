@@ -33,6 +33,7 @@ export function guide() {
  <h2>作例で遊ぶ</h2><p>黄色い結晶を集め、赤い敵から逃げよう。方向ボタンまたは矢印キーで移動します。</p>
  <a href="./isle.html" target="_blank" rel="noopener">3Dの島 ↗</a>　<a href="./lumen.html" target="_blank" rel="noopener">9×9の迷路 ↗</a>　<a href="./village.html" target="_blank" rel="noopener">星灯りの村 ↗</a>
  <h2>島を作る　/　WORLD</h2><p>「WORLD」→「GENESIS」で島を開きます。「冒険」→「村を配置」で作例を読み込み、「NPC」を選んで人物をタップすると依頼を編集できます。ドラッグで地図を動かし、「試遊」で確認できます。</p>
+ <h2>中央の配置から作る　/　EDIT</h2><p>球は結晶、箱は壁、円柱は追跡機になります。「配置からゲームを作る」で配置を確認し、CREATEに反映して「試遊」。ジャンルから始める場合はその設定を先に選びます。変換は手動です。</p>
  <h2>物理を試す　/　STUDIO</h2><p>「＋ 球」→「再生」で落下を観察。再生を止めて CHRONOS のバーを動かすと巻き戻せます。「編集に戻る」で実験を終了します。</p>
  <h2>続きを作る・人に渡す</h2><p>「保存」はこのブラウザに1件。次回は「復元」を押します。「書出」と「読込」は編集用の .stark ファイル。「HTML書出」「3D書出」は遊ぶ人に渡すゲームです。</p>`
   document.body.append(info)

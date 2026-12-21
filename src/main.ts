@@ -1,3 +1,4 @@
+import { scenePreview } from './game/fromScene'
 import { guide } from './guide'
 import { demo, type Game } from './game/rules'
 import { defaults, type IslandConfig } from './island'
@@ -62,9 +63,16 @@ async function boot() {
   let creating = false
   let showCreator: (() => void) | undefined
   button('creatorBtn').onclick = () => openCreator()
+  button('makeGame').onclick = () => {
+    if (sim || exploring || creating || loading) return
+    scenePreview(items, game, !!settings.actors, (map) =>
+      openCreator(undefined, map),
+    )
+  }
   coach.connect((project) => openCreator(project))
   async function openCreator(
     project?: ReturnType<typeof import('./game/starters').generate>,
+    map?: string,
   ) {
     if (sim || exploring || creating || loading) return
     creating = true
@@ -94,6 +102,11 @@ async function boot() {
         delete settings.places
         delete settings.strokes
         Object.assign(settings, project.world)
+        commit()
+      }
+      if (map) {
+        commit()
+        game.map = map
         commit()
       }
       showCreator()
@@ -298,6 +311,8 @@ async function boot() {
   }
 
   function refresh() {
+    button('makeGame').hidden = !!sim
+    button('makeGame').disabled = !!sim
     button('creatorBtn').disabled = !!sim
     button('world').disabled = !!sim || loading
     for (const id of ['save', 'load', 'import', 'export'])
