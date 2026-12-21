@@ -134,3 +134,18 @@ body:not(.world):has(> #welcome:not([hidden]), > #coach) main {
     display: none;
   }
 }
+
+#appInstall {
+  padding: 10px 12px;
+  margin: 12px 0;
+  border: 1px solid #336479;
+  border-radius: 10px;
+  background: #071a2c;
+}
+#appInstall summary {
+  cursor: pointer;
+  color: #94efff;
+}
+#appInstall #appStatus {
+  color: #90f8d5;
+}

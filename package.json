@@ -9,7 +9,7 @@
     "test": "playwright test",
     "prebuild": "node scripts/compile.mjs",
     "predev": "node scripts/compile.mjs",
-    "postbuild": "node scripts/example.mjs"
+    "postbuild": "node scripts/example.mjs && node scripts/pwa.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "^0.19.3",
