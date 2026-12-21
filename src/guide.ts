@@ -1,3 +1,4 @@
+import { installPanel } from './pwa'
 import './guide.css'
 import { chooser } from './game/chooser'
 import type { generate } from './game/starters'
@@ -37,6 +38,8 @@ export function guide() {
  <h2>物理を試す　/　STUDIO</h2><p>「＋ 球」→「再生」で落下を観察。再生を止めて CHRONOS のバーを動かすと巻き戻せます。「編集に戻る」で実験を終了します。</p>
  <h2>続きを作る・人に渡す</h2><p>「保存」はこのブラウザに1件。次回は「復元」を押します。「書出」と「読込」は編集用の .stark ファイル。「HTML書出」「3D書出」は遊ぶ人に渡すゲームです。</p>`
   document.body.append(info)
+  installPanel(info)
+  by("support").after(by("appInstall"))
   const hint = document.createElement('div')
   hint.id = 'coach'
   hint.innerHTML =

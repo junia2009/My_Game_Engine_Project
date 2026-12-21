@@ -1,0 +1,17 @@
+{
+  "name": "STARK ENGINE Studio",
+  "short_name": "STARK",
+  "description": "3Dの配置からゲームを作り、試遊して書き出せるスタジオ",
+  "lang": "ja",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#080f1b",
+  "theme_color": "#080f1b",
+  "icons": [
+    { "src": "./stark-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "./stark-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "./stark-mask.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
