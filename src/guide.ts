@@ -99,7 +99,14 @@ export function guide() {
       by('creator')
         .querySelector<HTMLButtonElement>('[data-brush="C"]')!
         .click()
-      const empty = by('board').querySelector<HTMLElement>('[data-tile="."]')
+      const cells = [...by('board').querySelectorAll('button')]
+      const hero = cells.findIndex((b) => b.dataset.tile === 'P')
+      const empty =
+        [hero - 1, hero + 1, hero - 9, hero + 9]
+          .filter((i) => Math.abs((i % 9) - (hero % 9)) <= 1)
+          .map((i) => cells[i])
+          .find((b) => b?.dataset.tile === '.') ??
+        cells.find((b) => b.dataset.tile === '.')
       if (empty)
         step(
           1,
@@ -108,12 +115,23 @@ export function guide() {
         )
       else step(1, '「消去」で空きを作り、「結晶」で置き直そう。')
     },
-    placed() {
+    placed(cell: number, map: string) {
       if (!active) return
       placed = true
+      const direction: Record<number, string> = {
+        [-1]: '◀',
+        1: '▶',
+        [-9]: '▲',
+        9: '▼',
+      }
+      const arrow = direction[cell - map.indexOf('P')]
       step(
         2,
-        '「試遊」→「スタート」。動かしたら「試遊終了」で戻ろう。',
+        arrow
+          ? '「試遊」→「スタート」→「' +
+              arrow +
+              '」で結晶を取ろう。「試遊終了」で戻れます。'
+          : '「試遊」→「スタート」。動かしたら「試遊終了」で戻ろう。',
         by('preview'),
       )
     },

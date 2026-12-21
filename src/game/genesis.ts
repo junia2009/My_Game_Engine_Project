@@ -156,8 +156,17 @@ export class Flight {
       this.chasing[i] = d < (this.chasing[i] ? 13 : 8)
       const home = this.home[i]
       const angle = this.patrol * 0.65 + i
-      const x = this.chasing[i] ? p.x : home.x + Math.cos(angle) * 1.8
-      const z = this.chasing[i] ? p.z : home.z + Math.sin(angle) * 1.8
+      let x = this.chasing[i] ? p.x : home.x + Math.cos(angle) * 1.8
+      let z = this.chasing[i] ? p.z : home.z + Math.sin(angle) * 1.8
+      // Break contact while the player is shielded so the pilot stays visible.
+      if (s.shield > 0 && d < 2.2) {
+        const bearing = d < 0.01 ? angle : Math.atan2(b.z - p.z, b.x - p.x)
+        x = p.x + 2.2 * Math.cos(bearing)
+        z = p.z + 2.2 * Math.sin(bearing)
+      } else if (s.shield > 0 && this.chasing[i]) {
+        x = b.x
+        z = b.z
+      }
       const t = s.freeze
         ? 0
         : Math.min(

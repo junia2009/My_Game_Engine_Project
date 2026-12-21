@@ -153,7 +153,7 @@ function frame(now: number) {
   hero.position.set(p.x, h + flight.altitude, p.z)
   robot.pose(age, flight.travel, flight.travel > before, flight.altitude > 0)
   rain(age, p.x, h, p.z)
-  hero.visible = s.shield <= 0 || Math.sin(30 * age) > -0.3
+  robot.light.emissiveIntensity = s.shield > 0 ? 2.2 + Math.sin(30 * age) : 1.4
   bots.forEach((m, i) => {
     const b = flight.bots[i]
     m.position.set(b.x, land.height(b.x, b.z) + 0.65, b.z)

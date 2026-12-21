@@ -113,7 +113,7 @@ export function createEditor(game: Game, done: () => void, coach: Guide) {
         game.map = a.join('')
         board()
         report()
-        if (brush === 'C' && !key('preview').disabled) coach.placed()
+        if (brush === 'C' && !key('preview').disabled) coach.placed(i, game.map)
       }
       get('board').append(b)
     })

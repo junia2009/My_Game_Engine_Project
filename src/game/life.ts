@@ -86,12 +86,13 @@ export function explorer() {
       elbow.rotation.x = moving || air ? -0.9 : -0.2
     }
   }
-  return { body, pose }
+  return { body, pose, light }
 }
 
 export function climate(scene: T.Scene) {
   const points = new Float32Array(360 * 3)
-  for (let i = 0; i < points.length; i++) points[i] = ((i * 73.137) % 17) - 8.5
+  for (let i = 0; i < points.length; i++)
+    points[i] = (Math.sin(i * 73.137) * 981.41) % 8.5
   const geometry = new T.BufferGeometry()
   geometry.setAttribute('position', new T.BufferAttribute(points, 3))
   const drops = new T.Points(
