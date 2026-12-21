@@ -1,12 +1,15 @@
 import './guide.css'
+import { chooser } from './game/chooser'
+import type { generate } from './game/starters'
 const key = 'stark.guide.v1'
 const by = (id: string) => document.getElementById(id)!
 const btn = (id: string) => by(id) as HTMLButtonElement
 export function guide() {
+  let use: ((project: ReturnType<typeof generate>) => void) | undefined
   const welcome = document.createElement('section')
   welcome.id = 'welcome'
   welcome.innerHTML =
-    '<b>はじめての方へ</b><a href="./isle.html" target="_blank" rel="noopener">▶ 作例で遊ぶ ↗</a><button id="tryCreate" disabled>自分で作る</button><button id="skipGuide" aria-label="案内を閉じる">×</button>'
+    '<b>新しいゲーム</b><a href="./isle.html" target="_blank" rel="noopener">▶ 作例で遊ぶ ↗</a><button id="tryCreate" disabled>ジャンルから作る</button><button id="skipGuide" aria-label="案内を閉じる">×</button>'
   document.querySelector('header')!.after(welcome)
   try {
     welcome.hidden = localStorage.getItem(key) === 'done'
@@ -24,6 +27,7 @@ export function guide() {
  <small>STARK ENGINE　/　QUICK START</small>
  <h1 id="manualTitle">何から始めますか？</h1>
  <p id="support">起動中です…</p>
+ <button id="fromGenre">ジャンルから作る</button>
  <button id="learn" disabled>◆ 結晶を置いてゲームを作る　→</button>
  <p>CREATE でマスを編集し、試遊して保存するまでを案内します。今の作品を使うので、必要なら先に「書出」で控えを残してください。</p>
  <h2>作例で遊ぶ</h2><p>黄色い結晶を集め、赤い敵から逃げよう。方向ボタンまたは矢印キーで移動します。</p>
@@ -61,6 +65,7 @@ export function guide() {
       : busy
         ? '起動完了を待つか、実験中なら「編集に戻る」を押してください。'
         : ''
+    btn('fromGenre').disabled = busy
     btn('learn').disabled = busy
     btn('tryCreate').disabled = busy
   }
@@ -71,7 +76,7 @@ export function guide() {
   }
   btn('closeHelp').onclick = () => info.close()
   btn('skipGuide').onclick = dismiss
-  btn('learn').onclick = btn('tryCreate').onclick = () => {
+  btn('learn').onclick = () => {
     if (btn('creatorBtn').disabled) return
     info.close()
     end()
@@ -79,11 +84,26 @@ export function guide() {
     placed = previewed = false
     btn('creatorBtn').click()
   }
+  const pick = chooser(
+    (project) => {
+      end()
+      dismiss()
+      use?.(project)
+    },
+    () => btn('learn').click(),
+  )
+  btn('fromGenre').onclick = btn('tryCreate').onclick = () => {
+    info.close()
+    pick()
+  }
   new MutationObserver(support).observe(btn('creatorBtn'), {
     attributes: true,
     attributeFilter: ['disabled'],
   })
   return {
+    connect(handler: NonNullable<typeof use>) {
+      use = handler
+    },
     failed() {
       failed = true
       support()

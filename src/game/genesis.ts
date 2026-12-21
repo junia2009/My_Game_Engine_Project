@@ -143,13 +143,13 @@ export class Flight {
     }
     p.x = next.x
     p.z = next.z
+    this.gems.forEach((g, i) => {
+      if (Math.hypot(g.x - p.x, g.z - p.z) < 0.78) s.collect(i)
+    })
     while (this.distance >= 1.5) {
       this.distance -= 1.5
       s.stride()
     }
-    this.gems.forEach((g, i) => {
-      if (Math.hypot(g.x - p.x, g.z - p.z) < 0.78) s.collect(i)
-    })
     if (!s.freeze) this.patrol += dt
     this.bots.forEach((b, i) => {
       const d = Math.hypot(p.x - b.x, p.z - b.z)

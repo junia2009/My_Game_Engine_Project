@@ -180,7 +180,9 @@ function frame(now: number) {
     '　' +
     Math.ceil(s.time / 1000) +
     's' +
-    (s.freeze ? ' ❄' : '')
+    (s.freeze ? ' ❄' : '') +
+    ' ' +
+    s.progress
   const zoom = (camera.aspect < 0.85 ? 1.35 : 1) * (closeView ? 0.61 : 1)
   camera.position.set(
     p.x,

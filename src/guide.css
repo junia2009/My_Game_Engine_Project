@@ -120,3 +120,17 @@ body:not(.world):has(> #welcome:not([hidden]), > #coach) main {
     padding: 7px 4px;
   }
 }
+#fromGenre,
+#learn {
+  width: 100%;
+  margin-bottom: 7px;
+}
+#fromGenre {
+  border-color: #72cde8;
+  color: #80e9ff;
+}
+@media (max-width: 440px) {
+  #welcome b {
+    display: none;
+  }
+}

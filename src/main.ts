@@ -61,7 +61,11 @@ async function boot() {
   const game = structuredClone(demo)
   let creating = false
   let showCreator: (() => void) | undefined
-  button('creatorBtn').onclick = async () => {
+  button('creatorBtn').onclick = () => openCreator()
+  coach.connect((project) => openCreator(project))
+  async function openCreator(
+    project?: ReturnType<typeof import('./game/starters').generate>,
+  ) {
     if (sim || exploring || creating || loading) return
     creating = true
     try {
@@ -82,6 +86,14 @@ async function boot() {
       if (sim || exploring) {
         creating = false
         return
+      }
+      if (project) {
+        commit()
+        Object.assign(game, project.game)
+        delete settings.actors
+        delete settings.strokes
+        Object.assign(settings, project.world)
+        commit()
       }
       showCreator()
       coach.opened()
@@ -192,6 +204,7 @@ async function boot() {
   }
   window.addEventListener('keydown', (e) => {
     if (
+      document.querySelector('dialog[open]') ||
       creating ||
       exploring ||
       sim ||

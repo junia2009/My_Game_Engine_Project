@@ -12,6 +12,7 @@ test('guided edit, preview, save and reopen help at phone width', async ({
   expect(await page.evaluate(() => document.body.scrollWidth)).toBe(390)
   await page.screenshot({ path: info.outputPath('first.jpg') })
   await page.click('#tryCreate')
+  await page.click('#practice')
   await expect(page.locator('#coach')).toContainText('1/4')
   await page.screenshot({ path: info.outputPath('lesson.jpg') })
   await page.click('#board .nextAction')
