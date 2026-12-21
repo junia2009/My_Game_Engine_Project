@@ -68,7 +68,11 @@ export function readPlaces(input: unknown): Place[] {
         ![1, 2, 3].includes(reward)
       )
         throw Error('冒険の設定が不正です')
-      return { kind: kind as Kind, x, z, turn, name, line, walk, count, reward }
+      return {
+        kind: kind as Kind, x, z, turn, name, line, walk, count, reward,
+        ...(role !== undefined && { role }),
+        ...(schedule !== undefined && { schedule }),
+      }
     },
   )
 }
@@ -216,6 +220,8 @@ export class Adventure {
   accepted = new Set<Place>()
   done = new Set<Place>()
   near?: Place
+  private playerX = 0
+  private playerZ = 0
   age = 0
   constructor(
     readonly places: Place[],
@@ -237,6 +243,8 @@ export class Adventure {
     if (this.state.result !== 'playing') return
     this.age += dt
     if ((this.ttl -= dt) <= 0) this.message = ''
+    this.playerX = x
+    this.playerZ = z
     this.near = undefined
     let closest = 2.1
     for (const p of this.places) {
@@ -301,18 +309,43 @@ export class Adventure {
     this.state.time += 10000
     this.say('砂時計を使用　＋10秒')
   }
+  // The fixed camera faces -Z. Point towards the target, not along a route.
+  private hint(target: Place, action: string) {
+    if (target === this.near) return (this.accepted.has(target) && !this.done.has(target) && this.fruit >= target.count ? '「届ける」' : '「話す」') + '→ ' + action
+    const dx = this.position(target) - this.playerX
+    const dz = target.z - this.playerZ
+    const index = Math.round(Math.atan2(dz, dx) * 4 / Math.PI)
+    return '→↘↓↙←↖↑↗'[(index + 8) % 8] + ' ' + action
+  }
   get objective() {
-    const p = [...this.accepted].find((p) => !this.done.has(p))
     const keeper = [...this.done].find(
       (n) => n.role === 'keeper' && !this.lit.has(n),
     )
-    if (keeper)
-      return this.lamps
-        ? '第3章　' + keeper.name + 'に灯火を届ける'
-        : '第2章　店で灯火を買う'
-    if (!p && this.lit.size) return '村の灯りが復活！ 残りの結晶を集めよう'
-    return p
-      ? p.name + 'に星の実 ' + this.fruit + '/' + p.count + ' 個を届ける'
-      : ''
+    if (keeper) {
+      if (this.lamps) return this.hint(keeper, keeper.name + 'に灯火を渡す')
+      const shop = this.places.find(n => n.kind === 'npc' && n.role === 'merchant')
+      if (shop) return this.hint(shop, shop.name + (this.awake(shop) ? 'から灯火を買う' : 'の店で開店を待つ'))
+      return '灯火を売る店主がいません'
+    }
+    const p = [...this.accepted].find(n => !this.done.has(n))
+    if (p) {
+      if (this.fruit >= p.count) return this.hint(p, p.name + 'に星の実を届ける')
+      let nearest: Place | undefined
+      let distance = Infinity
+      for (const fruit of this.places) {
+        if (fruit.kind !== 'fruit' || this.taken.has(fruit)) continue
+        const d = Math.hypot(fruit.x - this.playerX, fruit.z - this.playerZ)
+        if (d < distance) {
+          nearest = fruit
+          distance = d
+        }
+      }
+      return nearest
+        ? this.hint(nearest, '星の実を拾う　' + this.fruit + '/' + p.count)
+        : '星の実が足りません'
+    }
+    if (this.lit.size) return '村の灯りが復活！ 残りの結晶を集めよう'
+    const first = this.places.find(n => n.kind === 'npc' && n.role === 'keeper')
+    return first ? this.hint(first, first.name + 'の依頼を受ける') : ''
   }
 }
